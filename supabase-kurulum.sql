@@ -30,7 +30,7 @@ create table if not exists public.member_roles (
   primary key (user_id, role_id)
 );
 
--- Varsayılan roller (yetkiler: administrator, manage_roles, manage_messages, manage_channels, mute_members, disconnect_members)
+-- Varsayılan roller (yetkiler: administrator, manage_roles, manage_messages, manage_channels, manage_balances, mute_members, disconnect_members)
 insert into public.roles (name, color, perms, position, is_default)
 select 'Herkes', '#99aab5', '{}', 0, true where not exists (select 1 from public.roles where is_default);
 insert into public.roles (name, color, perms, position)
@@ -161,6 +161,157 @@ end $$;
 revoke all on function public.rx_save_channel(text, text, uuid[]), public.rx_delete_channel(text), public.rx_move_channel(text, int) from public, anon;
 grant execute on function public.rx_save_channel(text, text, uuid[]), public.rx_delete_channel(text), public.rx_move_channel(text, int) to authenticated;
 
+-- ---------- Bakiye ve Okey masaları (oyun parası; gerçek para değildir) ----------
+create table if not exists public.balances (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  amount bigint not null default 1000 check (amount >= 0)
+);
+insert into public.balances (user_id) select id from public.profiles on conflict do nothing;
+alter table public.balances enable row level security;
+drop policy if exists rx_balances_read on public.balances;
+create policy rx_balances_read on public.balances for select to authenticated using (true);
+revoke all on public.balances from anon, authenticated;
+grant select on public.balances to authenticated;
+
+create or replace function public.rx_balance_init() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin insert into public.balances (user_id) values (new.id) on conflict do nothing; return new; end $$;
+drop trigger if exists rx_balance_init on public.profiles;
+create trigger rx_balance_init after insert on public.profiles for each row execute function public.rx_balance_init();
+
+create table if not exists public.okey_tables (
+  id text primary key,
+  host uuid not null references public.profiles (id) on delete cascade,
+  stake bigint not null default 0 check (stake >= 0),
+  pot bigint not null default 0,
+  members uuid[] not null default '{}',
+  status text not null default 'open' check (status in ('open', 'playing', 'done', 'cancelled')),
+  created_at timestamptz not null default now()
+);
+alter table public.okey_tables enable row level security;
+drop policy if exists rx_okey_read on public.okey_tables;
+create policy rx_okey_read on public.okey_tables for select to authenticated using (true);
+revoke all on public.okey_tables from anon, authenticated;
+grant select on public.okey_tables to authenticated;
+
+create or replace function public.rx_set_balance(p_target uuid, p_amount bigint) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not public.rx_has(auth.uid(), 'manage_balances') then raise exception 'Bakiye düzenleme yetkin yok'; end if;
+  if p_amount is null or p_amount < 0 or p_amount > 1000000000 then raise exception 'Geçersiz bakiye'; end if;
+  insert into public.balances (user_id, amount) values (p_target, p_amount)
+    on conflict (user_id) do update set amount = excluded.amount;
+end $$;
+
+create or replace function public.rx_okey_open(p_stake bigint) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); tid text; bal bigint;
+begin
+  if me is null then raise exception 'Giriş gerekli'; end if;
+  if p_stake is null or p_stake < 0 or p_stake > 1000000 then raise exception 'Geçersiz bahis'; end if;
+  if exists (select 1 from public.okey_tables where status in ('open', 'playing') and me = any (members)) then
+    raise exception 'Zaten açık bir masadasın';
+  end if;
+  insert into public.balances (user_id) values (me) on conflict do nothing;
+  select amount into bal from public.balances where user_id = me for update;
+  if bal < p_stake then raise exception 'Bakiyen yetersiz'; end if;
+  update public.balances set amount = amount - p_stake where user_id = me;
+  tid := 'o' || substr(md5(random()::text || clock_timestamp()::text), 1, 8);
+  insert into public.okey_tables (id, host, stake, pot, members) values (tid, me, p_stake, p_stake, array[me]);
+  return tid;
+end $$;
+
+create or replace function public.rx_okey_join(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); t public.okey_tables; bal bigint;
+begin
+  if me is null then raise exception 'Giriş gerekli'; end if;
+  select * into t from public.okey_tables where id = p_id for update;
+  if not found or t.status <> 'open' then raise exception 'Masa açık değil'; end if;
+  if me = any (t.members) then return; end if;
+  if array_length(t.members, 1) >= 4 then raise exception 'Masa dolu'; end if;
+  if exists (select 1 from public.okey_tables where status in ('open', 'playing') and me = any (members)) then
+    raise exception 'Zaten açık bir masadasın';
+  end if;
+  insert into public.balances (user_id) values (me) on conflict do nothing;
+  select amount into bal from public.balances where user_id = me for update;
+  if bal < t.stake then raise exception 'Bakiyen yetersiz'; end if;
+  update public.balances set amount = amount - t.stake where user_id = me;
+  update public.okey_tables set members = members || me, pot = pot + t.stake where id = p_id;
+end $$;
+
+-- Oyun başlamadan ayrılan bahsini geri alır; kurucu ayrılırsa masa kapanır ve herkese iade edilir.
+create or replace function public.rx_okey_leave(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); t public.okey_tables; m uuid;
+begin
+  select * into t from public.okey_tables where id = p_id for update;
+  if not found or t.status <> 'open' or not (me = any (t.members)) then return; end if;
+  if t.host = me then
+    foreach m in array t.members loop update public.balances set amount = amount + t.stake where user_id = m; end loop;
+    update public.okey_tables set status = 'cancelled', pot = 0, members = '{}' where id = p_id;
+  else
+    update public.balances set amount = amount + t.stake where user_id = me;
+    update public.okey_tables set members = array_remove(members, me), pot = pot - t.stake where id = p_id;
+  end if;
+end $$;
+
+create or replace function public.rx_okey_start(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t public.okey_tables;
+begin
+  select * into t from public.okey_tables where id = p_id for update;
+  if not found or t.host <> auth.uid() or t.status <> 'open' then raise exception 'Masayı başlatamazsın'; end if;
+  if array_length(t.members, 1) < 2 then raise exception 'En az 2 oyuncu gerekli'; end if;
+  update public.okey_tables set status = 'playing' where id = p_id;
+end $$;
+
+-- Oyun bitince kurucunun istemcisi havuzu kazanana yollar (havuz sadece masadaki bahislerden oluşur).
+create or replace function public.rx_okey_finish(p_id text, p_winner uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare t public.okey_tables;
+begin
+  select * into t from public.okey_tables where id = p_id for update;
+  if not found or t.host <> auth.uid() or t.status <> 'playing' then raise exception 'Masa bitirilemez'; end if;
+  if not (p_winner = any (t.members)) then raise exception 'Kazanan masada değil'; end if;
+  update public.balances set amount = amount + t.pot where user_id = p_winner;
+  update public.okey_tables set status = 'done', pot = 0 where id = p_id;
+end $$;
+
+-- Kurucu masayı iptal edebilir; Bakiye yetkisi olan (Kurucu) takılan masaları iptal edip herkese iade eder.
+create or replace function public.rx_okey_cancel(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t public.okey_tables; m uuid;
+begin
+  select * into t from public.okey_tables where id = p_id for update;
+  if not found or t.status not in ('open', 'playing') then return; end if;
+  if not public.rx_has(auth.uid(), 'manage_balances') and not (t.host = auth.uid() and t.status = 'open') then raise exception 'Bu masayı iptal edemezsin'; end if;
+  foreach m in array t.members loop update public.balances set amount = amount + t.stake where user_id = m; end loop;
+  update public.okey_tables set status = 'cancelled', pot = 0 where id = p_id;
+end $$;
+
+-- Oyun sürerken kurucu çıkarsa bahsi yanar: havuz diğer oyunculara eşit paylaştırılır.
+create or replace function public.rx_okey_abandon(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+declare t public.okey_tables; others uuid[]; n int; share bigint; rest bigint; i int;
+begin
+  select * into t from public.okey_tables where id = p_id for update;
+  if not found or t.host <> auth.uid() or t.status <> 'playing' then return; end if;
+  others := array_remove(t.members, t.host); n := coalesce(array_length(others, 1), 0);
+  if n > 0 then
+    share := t.pot / n; rest := t.pot - share * n;
+    for i in 1..n loop
+      update public.balances set amount = amount + share + case when i = 1 then rest else 0 end where user_id = others[i];
+    end loop;
+  end if;
+  update public.okey_tables set status = 'done', pot = 0 where id = p_id;
+end $$;
+
+revoke all on function public.rx_set_balance(uuid, bigint), public.rx_okey_open(bigint), public.rx_okey_join(text), public.rx_okey_leave(text),
+  public.rx_okey_start(text), public.rx_okey_finish(text, uuid), public.rx_okey_cancel(text), public.rx_okey_abandon(text) from public, anon;
+grant execute on function public.rx_set_balance(uuid, bigint), public.rx_okey_open(bigint), public.rx_okey_join(text), public.rx_okey_leave(text),
+  public.rx_okey_start(text), public.rx_okey_finish(text, uuid), public.rx_okey_cancel(text), public.rx_okey_abandon(text) to authenticated;
+
 -- ---------- Rol yönetimi (Discord kuralı: sadece kendi rolünün altındakileri yönetirsin) ----------
 create or replace function public.rx_set_member_role(p_target uuid, p_role uuid, p_on boolean) returns void
 language plpgsql security definer set search_path = public as $$
@@ -181,7 +332,7 @@ end $$;
 create or replace function public.rx_save_role(p_id uuid, p_name text, p_color text, p_perms text[]) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); r public.roles; nid uuid;
-        allowed text[] := array['administrator','manage_roles','manage_messages','manage_channels','mute_members','disconnect_members'];
+        allowed text[] := array['administrator','manage_roles','manage_messages','manage_channels','manage_balances','mute_members','disconnect_members'];
 begin
   if me is null or not public.rx_has(me, 'manage_roles') then raise exception 'Rol yönetme yetkin yok'; end if;
   p_name := btrim(coalesce(p_name, ''));
