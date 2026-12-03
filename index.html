@@ -104,6 +104,17 @@ svg{width:20px;height:20px;flex:none}
 .room-name{flex:1;min-width:0;font:700 16px/1.15 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .room-name small{display:block;font:500 12px/1.3 var(--body);color:var(--muted)}
 .side-scroll{flex:1;overflow:auto;padding:12px 8px}
+.sec-row{display:flex;align-items:center;justify-content:space-between}
+.icon-btn.mini{width:24px;height:24px;padding:0}.icon-btn.mini svg{width:15px;height:15px}
+.share-hidden{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--rail)}
+.share-hidden .btn{font-size:12px;padding:4px 10px}
+.line{position:relative}
+.line .del{position:absolute;top:-2px;right:0;width:24px;height:24px;padding:0;border-radius:6px;background:var(--rail);color:var(--danger);opacity:0;transition:opacity .12s}
+.line .del svg{width:14px;height:14px}
+.line:hover .del,.line .del:focus-visible{opacity:1}
+@media (hover:none){.line .del{opacity:.5}}
+.screen-bar .hide{margin-left:0}
+.chan .lock{width:13px;height:13px;opacity:.6;margin-left:auto}
 .section-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:0 8px 8px}
 .chan-list,.chan-members,.plist{list-style:none;margin:0;padding:0}
 .chan{width:100%;display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px;color:var(--muted);font-weight:600;text-align:left}
@@ -407,7 +418,7 @@ details.turn[open]{display:grid;gap:12px}
       <button type="button" class="icon-btn only-mobile" id="closeLeft" aria-label="Kapat"></button>
     </header>
     <div class="side-scroll">
-      <div class="section-label">Ses kanalları</div>
+      <div class="section-label sec-row"><span>Ses kanalları</span><button type="button" class="icon-btn mini" id="chEdit" hidden aria-label="Kanalları düzenle" title="Kanalları düzenle"></button></div>
       <ul class="chan-list" id="channelList"></ul>
     </div>
     <div class="me-panel">
@@ -436,6 +447,7 @@ details.turn[open]{display:grid;gap:12px}
         <button type="button" class="vbtn leave" id="leaveBtn"></button>
       </div>
     </section>
+    <div id="shareHidden" class="share-hidden" hidden></div>
     <section id="screens" class="screens" hidden aria-label="Ekran paylaşımları"></section>
     <div class="chat-scroll" id="chatScroll">
       <div class="welcome" id="welcome"><b>Rextor sohbetine hoş geldin</b><span>Mesajlar burada. Fotoğraf ve GIF göndermek için alttaki düğmeleri kullan, ya da resmi buraya sürükle bırak veya yapıştır.</span></div>
@@ -606,6 +618,17 @@ details.turn[open]{display:grid;gap:12px}
   </div>
 </dialog>
 
+<dialog id="chDlg">
+  <div class="dlg">
+    <h2>Ses kanallarını düzenle</h2>
+    <p class="sub">Roller kutusu boşsa kanala herkes girebilir; rol seçersen sadece o rollerdekiler (ve "Yönetici (her yetki)" yetkisi olanlar) girer.</p>
+    <ul id="chDlgList" class="rd-list"></ul>
+    <button type="button" class="btn" id="chNew">+ Yeni kanal</button>
+    <p class="err" id="chErr" hidden></p>
+    <div class="dlg-actions"><button class="btn primary" type="button" id="chClose">Kapat</button></div>
+  </div>
+</dialog>
+
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function(){
@@ -623,11 +646,11 @@ const $ = (s) => document.querySelector(s);
 
 /* ---------- Sabitler ---------- */
 const PREFIX = 'yanki-sunucu-v2-';
-const CHANNELS = [
-  { id: 'genel', name: 'Genel' },
-  { id: 'oyun', name: 'Oyun' },
-  { id: 'muzik', name: 'Müzik' },
-  { id: 'ders', name: 'Ders çalışma' },
+let CHANNELS = [
+  { id: 'genel', name: 'Genel', roles: [] },
+  { id: 'oyun', name: 'Oyun', roles: [] },
+  { id: 'muzik', name: 'Müzik', roles: [] },
+  { id: 'ders', name: 'Ders çalışma', roles: [] },
 ];
 const P = {
   mic: '<path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -641,6 +664,9 @@ const P = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  eyeOff: '<path d="M3 3l18 18M10.6 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-3 3.6M6.4 7.5A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.4 0 2.6-.3 3.7-.8"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   dice: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
@@ -663,10 +689,10 @@ const store = {
 };
 
 /* ---------- Tercihler ---------- */
-const PREFS = Object.assign({ theme: 'system', gain: 70, ns: 'strong', gate: 40, out: 100, sfx: true, sfxVol: 70 }, store.get('prefs', {}));
+const PREFS = Object.assign({ theme: 'system', gain: 100, ns: 'strong', gate: 50, out: 100, sfx: true, sfxVol: 70 }, store.get('prefs', {}));
 // Varsayılan ses ayarları değişti (Güçlü gürültü azaltma, %70 mikrofon). Daha önce giren herkese bir kez uygulanır;
 // sonrasında herkes Ayarlar'dan kendine göre değiştirebilir.
-if ((PREFS.v || 0) < 2) { PREFS.ns = 'strong'; PREFS.gain = 70; PREFS.v = 2; store.set('prefs', PREFS); }
+if ((PREFS.v || 0) < 3) { PREFS.ns = 'strong'; PREFS.gain = 100; PREFS.out = 100; PREFS.gate = 50; PREFS.v = 3; store.set('prefs', PREFS); }   // ilk girişte herkes: mikrofon %100, hoparlör %100, gürültü eşiği %50
 function setPref(k, v) { PREFS[k] = v; store.set('prefs', PREFS); }
 
 /* ---------- Kişi başı ses ----------
@@ -693,7 +719,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.2.0';
+const VERSION = '3.3.0';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -713,7 +739,7 @@ const S = {
   joined: false, name: '', channel: null, conn: 'wait',
   peer: null, myId: null, beacon: null, claiming: false, beaconOwner: null,
   local: null, noMic: false, screen: null, muted: false, deaf: false, mutedBeforeDeaf: false,
-  peers: new Map(), syncTimer: null, mediaTimer: null, audioCtx: null, focus: null,
+  peers: new Map(), hiddenShares: new Set(), syncTimer: null, mediaTimer: null, audioCtx: null, focus: null,
   chatOpen: false, unread: 0, wake: null, joiningVoice: false,
 };
 const analysers = new Map();
@@ -744,6 +770,7 @@ function toast(msg, ms) {
 function canShareScreen() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
 function isNarrow() { return window.matchMedia('(max-width: 900px)').matches; }
 function validChan(id) { return CHANNELS.some((c) => c.id === id) ? id : null; }
+function peerChan(id) { return typeof id === 'string' && /^[a-z0-9_-]{1,24}$/i.test(id) ? id : null; }   // başkasının kanalı (henüz listemde olmayabilir)
 function chanName(id) { const c = CHANNELS.find((x) => x.id === id); return c ? c.name : ''; }
 function inviteLink() { return location.href.split('#')[0]; }
 
@@ -969,7 +996,7 @@ function onData(p, d) {
     const wasSharing = p.sharing && wasWithMe;
     p._prevCh = p.hello ? p.ch : null;
     p.name = String(d.name || 'Biri').slice(0, 24);
-    p.ch = validChan(d.ch);
+    p.ch = peerChan(d.ch);
     p.muted = !!d.muted; p.deaf = !!d.deaf; p.sharing = !!d.sharing;
     p.hello = true;
     const withMe = sameVoice(p);
@@ -991,6 +1018,8 @@ function onData(p, d) {
     if (text.trim() && addEntry({ id: String(d.id || rid()), kind: 'text', name: p.name, text, ts: clampTs(d.ts) })) chime('msg');
   } else if (d.t === 'img' && p.hello) {
     receiveImage(p, d);
+  } else if (d.t === 'del' && p.hello) {
+    onDel(p, d);
   } else if (d.t === 'hist?') {
     sendHistory(p);
   } else if (d.t === 'hist') {
@@ -1341,7 +1370,7 @@ function silentStream() {
 function lobbyError(msg) { const e = $('#lobbyErr'); e.textContent = msg; e.hidden = !msg; }
 
 /* ---------- Hesaplar ve roller (Supabase) ---------- */
-const PERM_LIST = [['administrator', 'Yönetici (her yetki)'], ['manage_roles', 'Rolleri ve üye rollerini yönet'], ['mute_members', 'Üyeleri sustur'], ['disconnect_members', 'Üyeleri sesten at']];
+const PERM_LIST = [['administrator', 'Yönetici (her yetki)'], ['manage_roles', 'Rolleri ve üye rollerini yönet'], ['manage_messages', 'Başkalarının mesajlarını sil'], ['manage_channels', 'Ses kanallarını düzenle'], ['mute_members', 'Üyeleri sustur'], ['disconnect_members', 'Üyeleri sesten at']];
 const ACC = { sb: null, me: null, profiles: [], roles: [], links: [], mode: 'login', busy: false };
 function trSlug(s) {
   return String(s || '').replace(/İ/g, 'i').replace(/ı/g, 'i').toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
@@ -1413,13 +1442,19 @@ async function loadAccount() {
   showAuthState();
 }
 function applyRemoteSettings(st) {
+  let migrated = false;
   ACC.applying = true;
   try {
-    if (st && st.prefs && typeof st.prefs === 'object') { Object.keys(PREFS).forEach((k) => { if (k !== 'v' && st.prefs[k] !== undefined) PREFS[k] = st.prefs[k]; }); store.set('prefs', PREFS); }
+    if (st && st.prefs && typeof st.prefs === 'object') {
+      Object.keys(PREFS).forEach((k) => { if (k !== 'v' && st.prefs[k] !== undefined) PREFS[k] = st.prefs[k]; });
+      if ((st.prefs.v || 0) < 3) { Object.assign(PREFS, { gain: 100, out: 100, gate: 50, v: 3 }); migrated = true; }   // eski hesap ayarları da bir kez yeni varsayılana çekilir
+      store.set('prefs', PREFS);
+    }
     if (st && st.vols && typeof st.vols === 'object') { Object.keys(VOLS).forEach((k) => delete VOLS[k]); Object.assign(VOLS, st.vols); store.set('vols', VOLS); }
     applyTheme(); syncSettingsUI();
-    if (!st || !st.prefs) queueSettingsSave();   // hesapta henüz ayar yoksa bu cihazdakileri yükle
+    if (!st || !st.prefs) migrated = true;   // hesapta henüz ayar yoksa bu cihazdakileri yükle
   } finally { ACC.applying = false; }
+  if (migrated) queueSettingsSave();
 }
 let settingsTimer = null;
 function queueSettingsSave() {
@@ -1432,17 +1467,21 @@ function queueSettingsSave() {
 async function refreshDirectory() {
   if (!ACC.sb || !ACC.me) return;
   try {
-    const [p, r, l] = await Promise.all([
+    const [p, r, l, ch] = await Promise.all([
       ACC.sb.from('profiles').select('id,username,is_owner'),
       ACC.sb.from('roles').select('id,name,color,perms,position,is_default').order('position', { ascending: false }),
       ACC.sb.from('member_roles').select('user_id,role_id'),
+      ACC.sb.from('channels').select('id,name,position,roles').order('position', { ascending: true }),
     ]);
     if (p.error || r.error || l.error) return;
     ACC.profiles = p.data || []; ACC.roles = r.data || []; ACC.links = l.data || [];
+    if (!ch.error && ch.data && ch.data.length) CHANNELS = ch.data.map((c) => ({ id: c.id, name: c.name, roles: c.roles || [] }));
     const mine = ACC.profiles.find((x) => x.id === ACC.me.id); if (mine) ACC.me.is_owner = mine.is_owner;
   } catch (e) { return; }
-  renderAccountUi(); recolorNames();
+  renderAccountUi(); recolorNames(); refreshDelButtons();
+  if (S.channel && (!validChan(S.channel) || !canJoin(S.channel))) { const gone = !validChan(S.channel); leaveVoice(true); toast(gone ? 'Bulunduğun kanal silindi.' : 'Bu kanala girme yetkin kalmadı.', 4000); }
   if (S.joined) render();
+  if ($('#chDlg').open) renderChDlg();
   if ($('#rolesDlg').open) renderRolesDlg();
 }
 let dirTimer = null;
@@ -1462,6 +1501,14 @@ function permsOf(pr) {
   return set;
 }
 const hasPerm = (pr, perm) => permsOf(pr).has(perm);
+function canJoin(id) {
+  const c = CHANNELS.find((x) => x.id === id); if (!c) return false;
+  if (!ACCOUNTS || !c.roles || !c.roles.length) return true;
+  const me = myProf(); if (!me) return false;
+  if (me.is_owner || hasPerm(me, 'administrator')) return true;
+  return rolesOf(me).some((r) => c.roles.includes(r.id));
+}
+function defaultChan() { const c = CHANNELS.find((x) => canJoin(x.id)); return c ? c.id : null; }
 function rankOf(pr) { if (!pr) return 0; if (pr.is_owner) return 1e6; return rolesOf(pr).reduce((m, r) => Math.max(m, r.position), 0); }
 function profByName(name) { const k = volKey(name); return ACC.profiles.find((p) => volKey(p.username) === k) || null; }
 function myProf() { return ACC.me ? (ACC.profiles.find((p) => p.id === ACC.me.id) || ACC.me) : null; }
@@ -1520,7 +1567,7 @@ async function logout() {
 
 /* ----- Roller ve üyeler penceresi ----- */
 let rdTab = 'members';
-function rdError(msg) { const e = $('#rdErr'); e.textContent = msg || ''; e.hidden = !msg; }
+function rdError(msg) { ['#rdErr', '#chErr'].forEach((q) => { const e = $(q); e.textContent = msg || ''; e.hidden = !msg; }); }
 async function rpc(name, args, okMsg) {
   rdError('');
   const { data, error } = await ACC.sb.rpc(name, args);
@@ -1608,6 +1655,36 @@ function renderRdRoles(me) {
   $('#rdNewRole').hidden = !hasPerm(me, 'manage_roles');
 }
 
+/* ----- Ses kanalı düzenleme ----- */
+function openChDlg() { const d = $('#chDlg'); renderChDlg(); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+function renderChDlg() {
+  const ul = $('#chDlgList'); ul.replaceChildren();
+  const me = myProf();
+  if (!me || !hasPerm(me, 'manage_channels')) { $('#chDlg').close && $('#chDlg').close(); return; }
+  const roles = ACC.roles.filter((r) => !r.is_default);
+  CHANNELS.forEach((c) => {
+    const li = document.createElement('li'); li.className = 'rd-row';
+    const head = document.createElement('div'); head.className = 'rd-head';
+    const name = document.createElement('input'); name.className = 'input'; name.maxLength = 24; name.value = c.name; name.setAttribute('aria-label', 'Kanal adı');
+    head.append(name);
+    const perms = document.createElement('div'); perms.className = 'rd-perms';
+    if (!roles.length) { const n = document.createElement('p'); n.className = 'sub'; n.textContent = 'Henüz rol yok; rol oluşturunca burada seçebilirsin.'; perms.append(n); }
+    roles.forEach((r) => {
+      const l = document.createElement('label'); l.className = 'check';
+      const k = document.createElement('input'); k.type = 'checkbox'; k.dataset.id = r.id; k.checked = (c.roles || []).includes(r.id);
+      const t = document.createElement('span'); t.textContent = ' ' + r.name; if (/^#[0-9a-f]{6}$/i.test(r.color)) t.style.color = r.color;
+      l.append(k, t); perms.append(l);
+    });
+    const tools = document.createElement('div'); tools.className = 'rd-tools';
+    const mk = (txt, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small ' + (cls || ''); b.textContent = txt; b.addEventListener('click', fn); tools.append(b); return b; };
+    mk('Kaydet', () => rpc('rx_save_channel', { p_id: c.id, p_name: name.value, p_roles: [...perms.querySelectorAll('input:checked')].map((x) => x.dataset.id) }, 'Kanal kaydedildi'));
+    mk('▲', () => rpc('rx_move_channel', { p_id: c.id, p_dir: 1 })).setAttribute('aria-label', 'Yukarı taşı');
+    mk('▼', () => rpc('rx_move_channel', { p_id: c.id, p_dir: -1 })).setAttribute('aria-label', 'Aşağı taşı');
+    mk('Sil', () => { if (window.confirm('"' + c.name + '" kanalı silinsin mi?')) rpc('rx_delete_channel', { p_id: c.id }, 'Kanal silindi'); }, 'danger');
+    li.append(head, perms, tools); ul.append(li);
+  });
+}
+
 /* ----- Yetkili işlemleri (sustur / sesten at) ----- */
 function syncModUi(p) {
   const box = $('#vpMod'); if (!ACCOUNTS || !ACC.me || !p) { box.hidden = true; return; }
@@ -1644,6 +1721,9 @@ async function initAccounts() {
   $('#acctPwBtn').addEventListener('click', changePassword);
   $('#acctManage').addEventListener('click', () => { const d = $('#settings'); if (d.open) d.close(); openRoles(); });
   $('#rdClose').addEventListener('click', () => $('#rolesDlg').close());
+  $('#chEdit').addEventListener('click', openChDlg);
+  $('#chClose').addEventListener('click', () => $('#chDlg').close());
+  $('#chNew').addEventListener('click', () => rpc('rx_save_channel', { p_id: null, p_name: 'Yeni kanal', p_roles: [] }, 'Kanal eklendi'));
   $('#rdTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) { rdTab = b.dataset.v; setSeg('#rdTabs', rdTab); renderRolesDlg(); } });
   $('#rdSearch').addEventListener('input', renderRolesDlg);
   $('#rdNewRole').addEventListener('click', () => rpc('rx_save_role', { p_id: null, p_name: 'Yeni rol', p_color: '#99aab5', p_perms: [] }, 'Rol oluşturuldu'));
@@ -1679,7 +1759,7 @@ function enterRoom(ev) {
   loadTurn().then(() => { if (S.joined && !S.peer) startRoom(); });
   render();
   requestWake();
-  joinVoice('genel'); // aynı dokunuşta mikrofon izni istenir
+  joinVoice(defaultChan()); // aynı dokunuşta mikrofon izni istenir
 }
 
 function exitRoom() {
@@ -1699,6 +1779,7 @@ async function joinVoice(ch) {
   closeDrawer();
   ch = validChan(ch);
   if (!ch || !S.joined || S.joiningVoice) return;
+  if (!canJoin(ch)) { toast('Bu kanala girmek için gerekli role sahip değilsin.', 4000); return; }
   unlockSfx();
   if (S.channel === ch) return;
   if (S.audioCtx && S.audioCtx.state !== 'running') S.audioCtx.resume().catch(() => {});
@@ -1867,8 +1948,48 @@ function mediaButton(src, w, h) {
   b.addEventListener('click', () => openLightbox(src));
   return b;
 }
+function canDelete(e) {
+  if (!e || (e.kind !== 'text' && e.kind !== 'img')) return false;
+  if (e.me || e.name === S.name) return true;
+  if (!ACCOUNTS || !ACC.me) return false;
+  const me = myProf(); if (!me || !hasPerm(me, 'manage_messages')) return false;
+  return rankOf(me) > rankOf(profByName(e.name));
+}
+function refreshDelButtons() {
+  document.querySelectorAll('.line[data-id]').forEach((l) => {
+    const e = LOG.find((x) => x.id === l.dataset.id), b = l.querySelector('.del'); if (b) b.hidden = !canDelete(e);
+  });
+}
+function deleteMsg(id) {
+  const e = LOG.find((x) => x.id === id); if (!e || !canDelete(e)) return;
+  broadcast({ t: 'del', id });
+  removeEntry(id);
+}
+function removeEntry(id) {
+  const i = LOG.findIndex((x) => x.id === id);
+  if (i >= 0) { const old = LOG.splice(i, 1)[0]; if (old.url && old.blob) URL.revokeObjectURL(old.url); }
+  document.querySelectorAll('.line[data-id]').forEach((l) => {
+    if (l.dataset.id !== id) return;
+    const grp = l.closest('.grp'); l.remove();
+    if (grp && !grp.querySelector('.line')) grp.remove();
+  });
+  $('#welcome').hidden = LOG.some((e) => e.kind === 'text' || e.kind === 'img');
+}
+function onDel(p, d) {
+  const id = String(d.id || ''), e = LOG.find((x) => x.id === id); if (!e) return;
+  let ok = e.name === p.name;
+  if (!ok && ACCOUNTS && ACC.me) { const sender = profByName(p.name); ok = !!sender && hasPerm(sender, 'manage_messages') && rankOf(sender) > rankOf(profByName(e.name)); }
+  if (ok) removeEntry(id);
+}
 function lineFor(e) {
   const line = document.createElement('div'); line.className = 'line'; line.title = fmtDay(e.ts);
+  if (e.id) {
+    line.dataset.id = e.id;
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'icon-btn del'; del.innerHTML = svg('trash');
+    del.title = 'Mesajı sil'; del.setAttribute('aria-label', 'Mesajı sil'); del.hidden = !canDelete(e);
+    del.addEventListener('click', (ev) => { ev.stopPropagation(); deleteMsg(e.id); });
+    line.append(del);
+  }
   if (e.kind === 'img') {
     if (e.url) line.append(mediaButton(e.url, e.w, e.h));
     else { const ph = document.createElement('span'); ph.className = 'media loading'; ph.textContent = 'Fotoğraf'; line.append(ph); }
@@ -2254,6 +2375,7 @@ function setTargetVol(v) {
 }
 function renderChannels(all) {
   const ul = $('#channelList'); ul.replaceChildren();
+  const ce = $('#chEdit'); ce.hidden = !(ACCOUNTS && ACC.me && hasPerm(myProf(), 'manage_channels')); if (!ce.innerHTML) ce.innerHTML = svg('gear');
   CHANNELS.forEach((c) => {
     const here = all.filter((m) => m.ch === c.id);
     const li = document.createElement('li');
@@ -2261,6 +2383,8 @@ function renderChannels(all) {
     b.className = 'chan' + (c.id === S.channel ? ' active' : '');
     b.innerHTML = svg('speaker');
     const s = document.createElement('span'); s.textContent = c.name; b.append(s);
+    const locked = ACCOUNTS && c.roles && c.roles.length;
+    if (locked) { const k = document.createElement('span'); k.className = 'lock'; k.innerHTML = svg('lock'); k.title = 'Rol gerekli'; b.append(k); if (!canJoin(c.id)) b.style.opacity = '.55'; }
     if (here.length) { const n = document.createElement('span'); n.className = 'n'; n.textContent = String(here.length); b.append(n); }
     b.title = c.id === S.channel ? 'Bu kanaldasın' : c.name + ' kanalına gir';
     b.addEventListener('click', () => joinVoice(c.id));
@@ -2312,11 +2436,20 @@ function toggleScreenFs(el, v) {
   else if (v.webkitEnterFullscreen) { try { v.webkitEnterFullscreen(); } catch (e) { pseudo(); } }
   else pseudo();
 }
+function hideShare(id) { S.hiddenShares.add(id); if (S.focus === id) S.focus = null; renderScreens(); }
+function showShare(id) { S.hiddenShares.delete(id); renderScreens(); }
 function renderScreens() {
-  const list = [];
+  let list = [];
   if (S.screen) list.push({ id: 'self', name: S.name + ' (sen)', stream: S.screen, self: true });
   S.peers.forEach((p) => { if (p.screenStream && p.sharing && sameVoice(p)) list.push({ id: p.id, name: p.name, stream: p.screenStream }); });
   const sec = $('#screens'), main = $('#main');
+  const allIds = new Set(list.map((x) => x.id));
+  [...S.hiddenShares].forEach((id) => { if (!allIds.has(id)) S.hiddenShares.delete(id); });   // yayın bitince gizleme de biter
+  const hid = S.joined ? list.filter((x) => S.hiddenShares.has(x.id)) : [];
+  const strip = $('#shareHidden'); strip.replaceChildren();
+  hid.forEach((x) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '▶ ' + x.name.replace(' (sen)', '') + ' yayınını göster'; b.addEventListener('click', () => showShare(x.id)); strip.append(b); });
+  strip.hidden = !hid.length;
+  list = list.filter((x) => !S.hiddenShares.has(x.id));
   const keep = new Set(list.map((x) => x.id));
   screenEls.forEach((el, id) => { if (!keep.has(id)) { dropGraph(el._g); const v = el.querySelector('video'); v.srcObject = null; el.remove(); screenEls.delete(id); } });
   if (!list.length || !S.joined) { sec.hidden = true; main.classList.remove('has-screens'); S.focus = null; return; }
@@ -2328,7 +2461,7 @@ function renderScreens() {
     if (!el) {
       el = document.createElement('div'); el.className = 'screen';
       const volUi = x.self ? '' : `<span class="sv"><button type="button" class="icon-btn sv-btn"></button><input type="range" class="sv-range" min="0" max="200" step="5" aria-label="Ekran sesi"><output class="sv-out"></output></span>`;
-      el.innerHTML = `<video autoplay playsinline></video><div class="screen-bar"><span class="live">CANLI</span><span class="sl-name"></span>${volUi}<button type="button" class="icon-btn fs" aria-label="Tam ekran" title="Tam ekran">${svg('expand')}</button></div>`;
+      el.innerHTML = `<video autoplay playsinline></video><div class="screen-bar"><span class="live">CANLI</span><span class="sl-name"></span>${volUi}<button type="button" class="icon-btn fs" aria-label="Tam ekran" title="Tam ekran">${svg('expand')}</button><button type="button" class="icon-btn hide" aria-label="Bu yayını kapat" title="Bu yayını izlemeyi kapat">${svg('close')}</button></div>`;
       const v = el.querySelector('video');
       el.addEventListener('click', (e) => { if (e.target.closest('button, input, .sv') || inScreenFs()) return; S.focus = x.id; renderScreens(); });
       if (!x.self) {
@@ -2340,6 +2473,7 @@ function renderScreens() {
         });
       }
       el.querySelector('.fs').addEventListener('click', (e) => { e.stopPropagation(); toggleScreenFs(el, v); });
+      el.querySelector('.hide').addEventListener('click', (e) => { e.stopPropagation(); if (inScreenFs()) exitScreenFs(); hideShare(x.id); });
       el.addEventListener('dblclick', (e) => { if (e.target.closest('button, input, .sv')) return; toggleScreenFs(el, v); });
       screenEls.set(x.id, el);
       sec.append(el);
@@ -2540,7 +2674,7 @@ function init() {
   $('#deafBtn').addEventListener('click', toggleDeaf);
   $('#shareBtn').addEventListener('click', toggleShare);
   $('#leaveBtn').addEventListener('click', () => leaveVoice());
-  $('#joinTopBtn').addEventListener('click', () => joinVoice('genel'));
+  $('#joinTopBtn').addEventListener('click', () => joinVoice(defaultChan()));
   $('#inviteBtn').addEventListener('click', invite);
   $('#menuBtn').addEventListener('click', () => openDrawer('left'));
   $('#peopleBtn').addEventListener('click', () => openDrawer('right'));

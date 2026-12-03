@@ -30,7 +30,7 @@ create table if not exists public.member_roles (
   primary key (user_id, role_id)
 );
 
--- Varsayılan roller (yetkiler: administrator, manage_roles, mute_members, disconnect_members)
+-- Varsayılan roller (yetkiler: administrator, manage_roles, manage_messages, manage_channels, mute_members, disconnect_members)
 insert into public.roles (name, color, perms, position, is_default)
 select 'Herkes', '#99aab5', '{}', 0, true where not exists (select 1 from public.roles where is_default);
 insert into public.roles (name, color, perms, position)
@@ -98,6 +98,69 @@ revoke all on public.profiles, public.roles, public.member_roles from anon, auth
 grant select on public.profiles, public.roles, public.member_roles to authenticated;
 grant update (settings) on public.profiles to authenticated;
 
+-- ---------- Ses kanalları ----------
+create table if not exists public.channels (
+  id text primary key,
+  name text not null,
+  position int not null default 0,
+  roles uuid[] not null default '{}',   -- boşsa herkes girebilir; doluysa sadece bu rollerdekiler (Kurucu/Yönetici hep girer)
+  created_at timestamptz not null default now()
+);
+insert into public.channels (id, name, position) values
+  ('genel', 'Genel', 10), ('oyun', 'Oyun', 20), ('muzik', 'Müzik', 30), ('ders', 'Ders çalışma', 40)
+on conflict (id) do nothing;
+alter table public.channels enable row level security;
+drop policy if exists rx_channels_read on public.channels;
+create policy rx_channels_read on public.channels for select to authenticated using (true);
+revoke all on public.channels from anon, authenticated;
+grant select on public.channels to authenticated;
+
+create or replace function public.rx_save_channel(p_id text, p_name text, p_roles uuid[]) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); nid text; ok_roles uuid[];
+begin
+  if me is null or not public.rx_has(me, 'manage_channels') then raise exception 'Kanal düzenleme yetkin yok'; end if;
+  p_name := btrim(coalesce(p_name, ''));
+  if char_length(p_name) < 1 or char_length(p_name) > 24 then raise exception 'Kanal adı 1-24 karakter olmalı'; end if;
+  select coalesce(array_agg(id), '{}') into ok_roles from public.roles where id = any (coalesce(p_roles, '{}')) and not is_default;
+  if p_id is null then
+    nid := 'c' || substr(md5(random()::text || clock_timestamp()::text), 1, 8);
+    insert into public.channels (id, name, position, roles)
+      values (nid, p_name, coalesce((select max(position) from public.channels), 0) + 10, ok_roles);
+    return nid;
+  end if;
+  update public.channels set name = p_name, roles = ok_roles where id = p_id;
+  if not found then raise exception 'Kanal bulunamadı'; end if;
+  return p_id;
+end $$;
+
+create or replace function public.rx_delete_channel(p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not public.rx_has(auth.uid(), 'manage_channels') then raise exception 'Kanal düzenleme yetkin yok'; end if;
+  if (select count(*) from public.channels) <= 1 then raise exception 'Son kanal silinemez'; end if;
+  delete from public.channels where id = p_id;
+end $$;
+
+create or replace function public.rx_move_channel(p_id text, p_dir int) returns void
+language plpgsql security definer set search_path = public as $$
+declare ids text[]; n int; i int; j int;
+begin
+  if auth.uid() is null or not public.rx_has(auth.uid(), 'manage_channels') then raise exception 'Kanal düzenleme yetkin yok'; end if;
+  select array_agg(id order by position, created_at) into ids from public.channels;
+  n := coalesce(array_length(ids, 1), 0);
+  for i in 1..n loop update public.channels set position = 10 * i where id = ids[i]; end loop;
+  i := array_position(ids, p_id);
+  if i is null then raise exception 'Kanal bulunamadı'; end if;
+  if p_dir > 0 then j := i - 1; else j := i + 1; end if;
+  if j < 1 or j > n then return; end if;
+  update public.channels set position = 10 * j where id = ids[i];
+  update public.channels set position = 10 * i where id = ids[j];
+end $$;
+
+revoke all on function public.rx_save_channel(text, text, uuid[]), public.rx_delete_channel(text), public.rx_move_channel(text, int) from public, anon;
+grant execute on function public.rx_save_channel(text, text, uuid[]), public.rx_delete_channel(text), public.rx_move_channel(text, int) to authenticated;
+
 -- ---------- Rol yönetimi (Discord kuralı: sadece kendi rolünün altındakileri yönetirsin) ----------
 create or replace function public.rx_set_member_role(p_target uuid, p_role uuid, p_on boolean) returns void
 language plpgsql security definer set search_path = public as $$
@@ -118,7 +181,7 @@ end $$;
 create or replace function public.rx_save_role(p_id uuid, p_name text, p_color text, p_perms text[]) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); r public.roles; nid uuid;
-        allowed text[] := array['administrator','manage_roles','mute_members','disconnect_members'];
+        allowed text[] := array['administrator','manage_roles','manage_messages','manage_channels','mute_members','disconnect_members'];
 begin
   if me is null or not public.rx_has(me, 'manage_roles') then raise exception 'Rol yönetme yetkin yok'; end if;
   p_name := btrim(coalesce(p_name, ''));
