@@ -418,6 +418,7 @@ details.turn[open]{display:grid;gap:12px}
 .ok-meld{display:grid;gap:2px;padding:3px 4px;border-radius:8px}.ok-meld small{font-size:9px;color:#bcd6f6;line-height:1}
 .ok-meld.target{outline:2px dashed #ffe08a;cursor:pointer;background:rgba(255,224,138,.12)}.ok-mrow{display:flex;gap:2px}
 .ok-result{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:5;display:grid;gap:6px;min-width:min(88%,320px);padding:16px 20px;border-radius:16px;background:rgba(6,24,52,.92);color:#fff;border:2px solid #ffd54a;text-align:center}
+.ok-score{border-collapse:collapse;width:100%;font-size:13px}.ok-score th,.ok-score td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.15);text-align:center}.ok-score .rn{text-align:left;color:#bcd6f6}.ok-score .win{color:#7ff0a8;font-weight:800}.ok-score .tot td{border-top:2px solid #ffd54a;font-weight:800}.ok-rbtns{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}.ok-result{max-height:84%;overflow:auto}
 .ok-result .sub{color:#bcd6f6}.ok-pen{margin:2px 0 0;padding:0;list-style:none;font-size:13px}
 .ok-dock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px 10px;background:#0b2548}
 .ok-side{display:grid;gap:8px}
@@ -428,6 +429,7 @@ details.turn[open]{display:grid;gap:12px}
 .ok-rrow{display:flex;gap:2px;justify-content:flex-start;padding:6px 4px 4px;border-radius:8px;background:rgba(40,20,5,.35);box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
 .ok-slot{--tw:clamp(16px,calc((100vw - 250px)/15 - 4px),46px);width:calc(var(--tw) + 2px);height:calc(var(--tw)*1.38 + 6px);display:grid;place-items:center;flex:none;border-radius:5px}
 .ok-slot .otile{--tw:clamp(16px,calc((100vw - 250px)/15 - 4px),46px)}
+.ok-slot .otile{touch-action:none}.ok-slot.over{background:rgba(255,213,74,.45)}.ok-meld.over,.ok-sbtn.over{outline:3px solid #ffd54a}.otile.ghost{box-shadow:0 8px 18px rgba(0,0,0,.5)}
 .ok-slot.sel .otile{transform:translateY(-8px);outline:2px solid #ffd54a}
 @media (max-width:760px){
   .ok-dock{grid-template-columns:1fr 1fr;grid-template-areas:"rack rack" "l r"}.ok-rack{grid-area:rack}
@@ -802,7 +804,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.5.1';
+const VERSION = '3.7.0';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -1264,7 +1266,8 @@ function startRoom() {
     askBeacon();   // önce işaretçiye sor (hızlı yol); yoksa 'peer-unavailable' ile devralınır
     setTimeout(() => { if (S.peer === peer && S.conn !== 'bad') setConn('ok'); }, 800);
     clearInterval(S.syncTimer);
-    S.syncTimer = setInterval(() => { if (!S.beacon) askBeacon(); }, 20000);
+    let tick = 0;
+    S.syncTimer = setInterval(() => { tick++; const alone = !openPeers().some((q) => q.hello); if (!S.beacon && (alone || tick % 4 === 0)) askBeacon(); }, 5000);   // kimseyi görmüyorsan 5 sn'de bir işaretçiye sor
     clearInterval(S.mediaTimer);
     S.mediaTimer = setInterval(() => S.peers.forEach(syncMedia), 2500);
     clearInterval(S.beatTimer);
@@ -1796,12 +1799,13 @@ function onMod(p, d) {
 // 101 Okey motoru: saf fonksiyonlar. Taş kimliği 0-103 normal taş (renk = id/26, sayı = id%13+1), 104-105 sahte okey.
 function okTile(id) { return id >= 104 ? { id, c: -1, n: 0, fake: true } : { id, c: Math.floor(id / 26), n: (id % 13) + 1 }; }
 function okShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function okNew(names, opts, rnd) {
+function okNew(names, opts, rnd, ext) {
   const ids = okShuffle([...Array(106).keys()]);
   const ii = ids.findIndex((i) => i < 104); const ind = ids.splice(ii, 1)[0];
   const it = okTile(ind), okey = { c: it.c, n: (it.n % 13) + 1 };
-  const starter = Math.floor((rnd ? rnd() : Math.random()) * names.length);
+  const starter = ext && ext.starter != null ? ext.starter : Math.floor((rnd ? rnd() : Math.random()) * names.length);
   const seats = names.map((name, i) => ({ name, hand: ids.splice(0, i === starter ? 22 : 21), opened: false, pairs: false, discards: [], gone: false, pending: null, pendFrom: -1, turnOpen: false }));
+  if (ext && ext.gone) ext.gone.forEach((i) => { if (seats[i]) { seats[i].gone = true; seats[i].hand = []; } });   // önceki turlarda ayrılanlar
   const o = opts || {};
   return { seats, deck: ids, ind, okey, turn: starter, phase: 'discard', melds: [], status: 'play', winner: null, reason: '', pen: null, opts: { help: !!o.help, fold: !!o.fold }, minSet: 101, minPairs: 5 };
 }
@@ -1967,7 +1971,7 @@ setInterval(() => {
 function okOnData(p, d) {
   if (d.t === 'okt') {
     if (typeof d.id === 'string' && Array.isArray(d.names) && !(OK.cur && OK.cur.id === d.id)) {
-      OK.tables.set(d.id.slice(0, 24), { id: d.id.slice(0, 24), host: String(d.host || p.name).slice(0, 24), stake: Math.max(0, +d.stake || 0), opts: { help: !!(d.opts && d.opts.help), fold: !!(d.opts && d.opts.fold) }, names: d.names.slice(0, 4).map((x) => String(x).slice(0, 24)), status: d.status === 'playing' ? 'playing' : 'open', ts: Date.now() });
+      OK.tables.set(d.id.slice(0, 24), { id: d.id.slice(0, 24), host: String(d.host || p.name).slice(0, 24), stake: Math.max(0, +d.stake || 0), opts: { help: !!(d.opts && d.opts.help), fold: !!(d.opts && d.opts.fold), rounds: Math.min(21, Math.max(1, Math.floor(+(d.opts && d.opts.rounds)) || 1)) }, names: d.names.slice(0, 4).map((x) => String(x).slice(0, 24)), status: d.status === 'playing' ? 'playing' : 'open', ts: Date.now() });
       if (okDlgOpen() && !OK.cur) renderOkTables();
     }
   } else if (d.t === 'okj') okHostJoin(p, d);
@@ -2030,7 +2034,7 @@ function okGuestMsg(p, d) {
 function okSyncAll() {
   const c = OK.cur; if (!c || !OK.host) return;
   c.names.forEach((n, i) => {
-    const msg = OK.game ? { t: 'okg', id: c.id, a: 'view', v: okView(OK.game, i), names: c.names, stake: c.stake } : { t: 'okg', id: c.id, a: 'lobby', names: c.names, stake: c.stake };
+    const msg = OK.game ? { t: 'okg', id: c.id, a: 'view', v: okView(OK.game, i), names: c.names, stake: c.stake, ser: c.ser || null } : { t: 'okg', id: c.id, a: 'lobby', names: c.names, stake: c.stake };
     if (n === S.name) okSetView(msg); else okTo(n, msg);
   });
 }
@@ -2039,22 +2043,50 @@ function okSetView(m) {
   if (Array.isArray(m.names)) c.names = m.names.slice(0, 4).map((x) => String(x).slice(0, 24));
   if (m.a === 'view' && m.v && Array.isArray(m.v.seats)) {
     const prevTurn = OK.view && OK.view.turn === OK.view.you && OK.view.status === 'play' ? OK.view.phase : null;
-    OK.view = m.v; c.status = 'playing';
+    OK.view = m.v; c.status = 'playing'; OK.ser = m.ser && typeof m.ser === 'object' ? m.ser : null; if (!OK.host) c.ser = OK.ser;
     okSyncRack(m.v.seats[m.v.you] && m.v.seats[m.v.you].hand || []);
-    if (m.v.status === 'end') setTimeout(okLoadBal, 1500);
+    if (m.v.status === 'end' && OK.ser && OK.ser.final) setTimeout(okLoadBal, 1500);
     else if (m.v.turn === m.v.you && m.v.phase === 'draw' && !okDlgOpen()) toast('Okey masasında sıra sende', 3000);
   } else { OK.view = null; c.status = 'open'; }
   renderOk();
 }
 function okAfterAct() {
   const g = OK.game, c = OK.cur; if (!g || !c) return;
-  if (g.status === 'end' && !g.paid) {
-    g.paid = true;
+  if (g.status === 'end' && !g.scored) { g.scored = true; okScoreRound(); }
+  okAnnounce(); okSyncAll();
+}
+// Tur sonucu kaydedilir: bitiren -101, diğerleri elde kalan ceza; tur sayısı dolunca toplamı en düşük kazanır.
+function okScoreRound() {
+  const g = OK.game, c = OK.cur, n = c.names.length;
+  const ser = c.ser || (c.ser = { rounds: c.opts.rounds || 1, round: 1, totals: new Array(n).fill(0), hist: [], final: false, winner: null });
+  const wentOut = g.reason === 'Eli bitirdi';
+  const scores = g.seats.map((s, i) => (s.gone ? 0 : (i === g.winner && wentOut ? -101 : g.pen[i])));
+  ser.hist.push({ scores, winner: g.winner, reason: g.reason });
+  scores.forEach((x, i) => { ser.totals[i] += x; });
+  const alive = g.seats.map((s, i) => i).filter((i) => !g.seats[i].gone);
+  if (ser.round >= ser.rounds || alive.length <= 1) {
+    ser.final = true;
+    let w = alive[0]; alive.forEach((i) => { if (ser.totals[i] < ser.totals[w]) w = i; });
+    ser.winner = w;
+    okSaveHistory(c, ser);
     if (ACCOUNTS && ACC.me) {
-      const w = profByName(c.names[g.winner]);
-      if (w) ACC.sb.rpc('rx_okey_finish', { p_id: c.id, p_winner: w.id }).then((r) => { if (r.error) toast(r.error.message, 5000); okLoadBal(); }, () => {});
+      const pr = profByName(c.names[w]);
+      if (pr) ACC.sb.rpc('rx_okey_finish', { p_id: c.id, p_winner: pr.id }).then((r) => { if (r.error) toast(r.error.message, 5000); okLoadBal(); }, () => {});
     }
   }
+}
+function okSaveHistory(c, ser) {
+  try {
+    const h = store.get('okhist', []); h.unshift({ ts: Date.now(), names: c.names.slice(), totals: ser.totals.slice(), winner: ser.winner, hist: ser.hist, rounds: ser.rounds, stake: c.stake });
+    store.set('okhist', h.slice(0, 20));
+  } catch (e) {}
+}
+function okNextRound() {
+  const c = OK.cur, g = OK.game; if (!c || !OK.host || !g || g.status !== 'end' || !c.ser || c.ser.final) return;
+  c.ser.round++;
+  const n = c.names.length, gone = g.seats.map((s, i) => (s.gone ? i : -1)).filter((i) => i >= 0);
+  let st = (g.turn + 1) % n, k = 0; while (g.seats[st].gone && k++ < n) st = (st + 1) % n;
+  OK.game = okNew(c.names, c.opts, null, { starter: st, gone });
   okAnnounce(); okSyncAll();
 }
 function okDo(act) {
@@ -2077,7 +2109,7 @@ async function okCreate() {
     let id;
     if (ACCOUNTS && ACC.me) { const r = await ACC.sb.rpc('rx_okey_open', { p_stake: stake }); if (r.error) { toast(r.error.message, 4500); return; } id = r.data; }
     else id = 'g' + rid();
-    const opts = { help: !!($('#okHelp') && $('#okHelp').checked), fold: !!($('#okFold') && $('#okFold').checked) };
+    const opts = { help: !!($('#okHelp') && $('#okHelp').checked), fold: !!($('#okFold') && $('#okFold').checked), rounds: Math.min(21, Math.max(1, +($('#okRounds') && $('#okRounds').value) || 1)) };
     OK.cur = { id, host: S.name, stake, opts, names: [S.name], status: 'open' }; OK.host = true; OK.game = null; OK.view = null;
     okAnnounce(); okLoadBal();
   } finally { OK.busy = false; renderOk(); }
@@ -2089,7 +2121,7 @@ async function okJoin(t) {
   OK.busy = true;
   try {
     if (ACCOUNTS && ACC.me) { const r = await ACC.sb.rpc('rx_okey_join', { p_id: t.id }); if (r.error) { toast(r.error.message, 4500); return; } }
-    OK.cur = { id: t.id, host: t.host, stake: t.stake, opts: t.opts || { help: false, fold: false }, names: t.names.slice(), status: 'open' }; OK.host = false; OK.view = null;
+    OK.cur = { id: t.id, host: t.host, stake: t.stake, opts: t.opts || { help: false, fold: false, rounds: 1 }, names: t.names.slice(), status: 'open' }; OK.host = false; OK.view = null;
     send(hp, { t: 'okj', id: t.id }); okLoadBal();
   } finally { OK.busy = false; renderOk(); }
 }
@@ -2097,14 +2129,14 @@ async function okStart() {
   const c = OK.cur; if (!c || !OK.host || c.status !== 'open') return;
   if (c.names.length < 2) { toast('En az 2 oyuncu gerekli'); return; }
   if (ACCOUNTS && ACC.me) { const r = await ACC.sb.rpc('rx_okey_start', { p_id: c.id }); if (r.error) { toast(r.error.message, 4500); return; } }
-  c.status = 'playing'; OK.game = okNew(c.names, c.opts); okAnnounce(); okSyncAll();
+  c.status = 'playing'; c.ser = null; OK.game = okNew(c.names, c.opts); okAnnounce(); okSyncAll();
 }
 async function okLeave() {
   const c = OK.cur; if (!c) return;
-  const playing = c.status === 'playing' && OK.view && OK.view.status === 'play';
+  const playing = c.status === 'playing' && OK.view && !(c.ser && c.ser.final);
   if (playing && c.stake > 0 && !window.confirm(OK.host ? 'Oyun sürerken çıkarsan bahsin yanar ve havuz diğerlerine dağıtılır. Çıkılsın mı?' : 'Oyun sürerken çıkarsan bahsin yanar. Çıkılsın mı?')) return;
   if (OK.host) {
-    if (!(OK.game && OK.game.status === 'end')) c.names.forEach((n) => { if (n !== S.name) okTo(n, { t: 'okg', id: c.id, a: 'closed', msg: OK.game ? 'Masa kurucusu oyunu bıraktı. Havuz kalan oyunculara dağıtıldı.' : 'Masa kurucusu ayrıldı. Bahisler iade edildi.' }); });
+    if (!(c.ser && c.ser.final)) c.names.forEach((n) => { if (n !== S.name) okTo(n, { t: 'okg', id: c.id, a: 'closed', msg: OK.game ? 'Masa kurucusu oyunu bıraktı. Havuz kalan oyunculara dağıtıldı.' : 'Masa kurucusu ayrıldı. Bahisler iade edildi.' }); });
     if (ACCOUNTS && ACC.me) { try { await ACC.sb.rpc(OK.game ? 'rx_okey_abandon' : 'rx_okey_leave', { p_id: c.id }); } catch (e) {} }  // oyun sürerken kurucu çıkarsa bahsi diğerlerine dağıtılır
   } else {
     const h = okPeer(c.host); if (h) send(h, { t: 'oka', id: c.id, act: { k: 'leave' } });
@@ -2112,7 +2144,7 @@ async function okLeave() {
   }
   okClear(); okLoadBal();
 }
-function okClear() { OK.cur = null; OK.game = null; OK.view = null; OK.host = false; OK.sel = null; OK.rack.fill(null); renderOk(); }
+function okClear() { OK.ser = null; OK.cur = null; OK.game = null; OK.view = null; OK.host = false; OK.sel = null; OK.rack.fill(null); renderOk(); }
 
 /* ----- Yerleşim (istaka) ----- */
 function okSyncRack(hand) {
@@ -2122,8 +2154,43 @@ function okSyncRack(hand) {
   hand.forEach((id) => { if (!placed.has(id)) { const k = OK.rack.indexOf(null); if (k >= 0) { OK.rack[k] = id; placed.add(id); } } });
   if (OK.sel != null && OK.rack[OK.sel] == null) OK.sel = null;
 }
+// Sürükle-bırak: fare ve dokunmatik için pointer olaylarıyla. Taşı istakada başka yuvaya, masadaki gruba (işle) veya "At" düğmesine bırak.
+function okStartDrag(e, idx, tileEl, id, v) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const sx = e.clientX, sy = e.clientY, pid = e.pointerId; let ghost = null, over = null;
+  const dlg = $('#okDlg');
+  const clearOver = () => { if (over) { over.classList.remove('over'); over = null; } };
+  const move = (ev) => {
+    if (ev.pointerId !== pid) return;
+    if (!ghost) {
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return;
+      OK.dragging = true;
+      const r = tileEl.getBoundingClientRect();
+      ghost = tileEl.cloneNode(true); ghost.classList.add('ghost'); ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:99;width:' + r.width + 'px;height:' + r.height + 'px;--tw:' + r.width + 'px;opacity:.92;transform:scale(1.12) rotate(-3deg)';
+      dlg.appendChild(ghost); tileEl.style.opacity = '.25';
+    }
+    ev.preventDefault();
+    ghost.style.left = (ev.clientX - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (ev.clientY - ghost.offsetHeight / 2) + 'px';
+    const el = document.elementFromPoint(ev.clientX, ev.clientY), sl = el && el.closest ? (el.closest('.ok-slot') || el.closest('.ok-meld.target') || el.closest('.ok-sbtn.at')) : null;
+    if (sl !== over) { clearOver(); over = sl; if (over) over.classList.add('over'); }
+  };
+  const end = (ev) => {
+    if (ev.pointerId !== pid) return;
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end);
+    if (!ghost) return;
+    const el = ev.type === 'pointerup' ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+    ghost.remove(); clearOver(); OK.dragging = false; OK.noClick = true; setTimeout(() => { OK.noClick = false; }, 60);
+    const slot = el && el.closest('.ok-slot'), meld = el && el.closest('.ok-meld'), at = el && el.closest('.ok-sbtn.at');
+    if (slot) okMoveSlot(idx, +slot.dataset.i);
+    else if (meld && v.melds[+meld.dataset.idx] && v.melds[+meld.dataset.idx].type !== 'pair') { OK.sel = null; OK.pendingRender = false; okDo({ k: 'proc', id, meld: +meld.dataset.idx }); renderOkGame(); }
+    else if (at && !at.disabled) { OK.sel = null; okDo({ k: 'discard', id }); }
+    else { tileEl.style.opacity = ''; if (OK.pendingRender) { OK.pendingRender = false; renderOkGame(); } }
+  };
+  document.addEventListener('pointermove', move, { passive: false }); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+}
 function okMoveSlot(from, to) {
-  if (from === to || from == null) return;
+  OK.pendingRender = false;
+  if (from === to || from == null || !(to >= 0 && to < 30)) { renderOkGame(); return; }
   const t = OK.rack[from]; OK.rack[from] = OK.rack[to]; OK.rack[to] = t; OK.sel = null; renderOkGame();
 }
 function okRackGroups() {
@@ -2137,23 +2204,92 @@ function okRackGroups() {
   }
   return out;
 }
+// Seri diz: eldeki taşlardan en çok puanlık geçerli seri/perleri bulur (1-2-3, 3-4-5-6 gibi), kalanları sona koyar.
+function okSolve(ids, okey) {
+  const info = ids.map((id) => okEff(id, okey));
+  const wild = info.filter((e) => e.w).map((e) => e.id);
+  const order = info.filter((e) => !e.w).sort((x, y) => x.c - y.c || x.n - y.n);
+  const used = new Set(), byKey = new Map();
+  order.forEach((e) => { const k = e.c + ':' + e.n; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(e); });
+  const avail = (c, n) => (byKey.get(c + ':' + n) || []).find((e) => !used.has(e.id));
+  const W = (id) => ({ id, c: -1, n: 0, w: true });
+  let best = { val: -1, cnt: -1, melds: [] }, nodes = 0;
+  function rec(idx, wl, melds, val, cnt) {
+    if (++nodes > 40000) return;
+    while (idx < order.length && used.has(order[idx].id)) idx++;
+    if (idx >= order.length) { if (val > best.val || (val === best.val && cnt > best.cnt)) best = { val, cnt, melds: melds.map((m) => m.slice()) }; return; }
+    const t = order[idx];
+    const cands = [];
+    // t ile başlayan seri
+    { const run = [t]; let w = wl;
+      for (let n = t.n + 1; n <= 13; n++) {
+        const e = avail(t.c, n);
+        if (e) run.push(e); else if (w > 0) { run.push(W(wild[w - 1])); w--; } else break;
+        if (run.length >= 3) cands.push({ tiles: run.slice(), w: wl - w });
+      } }
+    // t'nin sayısıyla per
+    { const others = [];
+      for (let c = t.c + 1; c < 4; c++) { const e = avail(c, t.n); if (e) others.push(e); }
+      for (let mask = 0; mask < (1 << others.length); mask++) {
+        const cur = others.filter((_, q) => mask & (1 << q));
+        for (let wu = 0; wu <= Math.min(2, wl); wu++) {
+          const size = 1 + cur.length + wu; if (size < 3 || size > 4) continue;
+          cands.push({ tiles: [t, ...cur, ...Array.from({ length: wu }, (_, q) => W(wild[wl - 1 - q]))], w: wu });
+        }
+      } }
+    for (const cd of cands) {
+      const m = okMeld(cd.tiles.map((x) => (x.w ? { id: x.id, c: 0, n: 0, w: true } : x))); if (!m) continue;
+      const real = cd.tiles.filter((x) => !x.w);
+      real.forEach((x) => used.add(x.id));
+      melds.push(cd.tiles.map((x) => x.id));
+      rec(idx + 1, wl - cd.w, melds, val + m.value, cnt + cd.tiles.length);
+      melds.pop(); real.forEach((x) => used.delete(x.id));
+    }
+    used.add(t.id); rec(idx + 1, wl, melds, val, cnt); used.delete(t.id);   // t boşta kalsın
+  }
+  rec(0, wild.length, [], 0, 0);
+  const inM = new Set(best.melds.flat());
+  return { melds: best.melds.map((m) => okOrder(m, okey)), loose: ids.filter((id) => !inM.has(id)) };
+}
+// Çift diz: aynı taştan çiftleri yan yana koyar.
+function okPairs(ids, okey) {
+  const info = ids.map((id) => okEff(id, okey));
+  const wild = info.filter((e) => e.w).map((e) => e.id), by = new Map();
+  info.filter((e) => !e.w).forEach((e) => { const k = e.c + ':' + e.n; if (!by.has(k)) by.set(k, []); by.get(k).push(e); });
+  const groups = [], singles = [];
+  [...by.values()].sort((x, y) => y[0].n - x[0].n).forEach((l) => { while (l.length >= 2) groups.push([l.shift().id, l.shift().id]); if (l.length) singles.push(l[0]); });
+  singles.sort((x, y) => y.n - x.n);
+  while (wild.length && singles.length) groups.push([singles.shift().id, wild.shift()]);
+  const loose = singles.map((e) => e.id).concat(wild);
+  return { melds: groups, loose };
+}
+function okLayout(melds, loose, sortLoose) {
+  const L = loose.slice(); if (sortLoose) L.sort(sortLoose);
+  const fit = (gap) => {
+    const rack = new Array(30).fill(null); let pos = 0;
+    const put = (grp) => {
+      const rowLeft = RACK_COLS - (pos % RACK_COLS);
+      if (grp.length > rowLeft && pos % RACK_COLS !== 0) pos += rowLeft;
+      if (pos + grp.length > 30) return false;
+      grp.forEach((id) => { rack[pos++] = id; });
+      if (gap && pos % RACK_COLS !== 0) pos++;
+      return true;
+    };
+    for (const m of melds) if (!put(m)) return null;
+    for (const id of L) { if (pos >= 30) return null; rack[pos++] = id; }
+    return rack;
+  };
+  return fit(true) || fit(false);
+}
 function okSortRack(mode) {
   const v = OK.view; if (!v) return;
   const hand = OK.rack.filter((x) => x != null);
-  const key = (id) => { const e = okEff(id, v.okey); return e.w ? [9, 0] : (okTile(id).fake ? [8, 0] : (mode === 'color' ? [e.c, e.n] : [e.n, e.c])); };
-  hand.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1]; });
-  const tryFill = (level) => {
-    const rack = new Array(30).fill(null); let pos = 0, last = null;
-    for (const id of hand) {
-      const k = key(id);
-      const brk = last !== null && (k[0] !== last[0] || (level === 2 && mode === 'color' && k[0] < 8 && k[1] !== last[1] + 1));   // seri diz: ardışık olmayan taşlar arasına boşluk
-      if (level > 0 && brk && pos % RACK_COLS !== 0) pos++;
-      if (pos >= 30) return null;
-      rack[pos++] = id; last = k;
-    }
-    return rack;
-  };
-  OK.rack = tryFill(2) || tryFill(1) || tryFill(0); OK.sel = null; renderOkGame();
+  const key = (id) => { const e = okEff(id, v.okey); return e.w ? [9, 0] : (okTile(id).fake ? [8, 0] : [e.c, e.n]); };
+  const byCol = (a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1]; };
+  const byNum = (a, b) => { const x = key(a), y = key(b); return (x[0] > 7 ? x[0] - y[0] : 0) || x[1] - y[1] || x[0] - y[0]; };
+  let r; try { r = mode === 'color' ? okSolve(hand, v.okey) : okPairs(hand, v.okey); } catch (e) { r = { melds: [], loose: hand }; }
+  OK.rack = okLayout(r.melds, r.loose, mode === 'color' ? byCol : byNum) || okLayout([], hand, byCol);
+  OK.sel = null; renderOkGame();
 }
 function okOpenHand() { okDo({ k: 'open', groups: okRackGroups() }); }
 function okDiscardSel() {
@@ -2169,7 +2305,7 @@ function okTileEl(id, okey, extra) {
   return b;
 }
 const OK_COLORS = ['Kırmızı', 'Sarı', 'Mavi', 'Siyah'];
-const okModeText = (o) => 'Tek · ' + (o && o.help ? 'Yardımlı' : 'Yardımsız') + ' · ' + (o && o.fold ? 'Katlamalı' : 'Katlamasız');
+const okModeText = (o) => 'Tek · ' + (o && o.help ? 'Yardımlı' : 'Yardımsız') + ' · ' + (o && o.fold ? 'Katlamalı' : 'Katlamasız') + ' · ' + ((o && o.rounds) || 1) + ' tur';
 function renderOk() {
   const dlg = $('#okDlg'); if (!dlg) return;
   dlg.classList.toggle('game', !!(OK.cur && OK.view));
@@ -2189,6 +2325,8 @@ function renderOkLobby(body) {
     const l = okEl('label', 'ok-lbl', 'Masa bahsi (kişi başı)'); const inp = okEl('input', 'input'); inp.id = 'okStake'; inp.type = 'number'; inp.min = 0; inp.step = 50; inp.value = 100; inp.inputMode = 'numeric';
     l.append(inp); f.append(l);
   }
+  { const l = okEl('label', 'ok-lbl', 'Tur sayısı'); const sel = okEl('select', 'input'); sel.id = 'okRounds';
+    [1, 3, 5, 7, 11, 15, 21].forEach((n) => { const o = okEl('option', null, n + ' tur'); o.value = n; sel.append(o); }); sel.value = '3'; l.append(sel); f.append(l); }
   const mkT = (id, txt, on) => { const l = okEl('label', 'ok-chk'); const c = okEl('input'); c.type = 'checkbox'; c.id = id; c.checked = on; l.append(c, okEl('span', null, txt)); return l; };
   f.append(mkT('okHelp', 'Yardımlı (işlenecek taşlar gösterilir)', true), mkT('okFold', 'Katlamalı (sonraki açış öncekinden büyük olmalı)', false));
   const b = okEl('button', 'btn primary', 'Masa kur'); b.type = 'button'; b.addEventListener('click', okCreate); f.append(b);
@@ -2228,6 +2366,12 @@ function renderOkLobby(body) {
       body.append(u2);
     }
   }
+  { const h = store.get('okhist', []);
+    if (h.length) {
+      const d = okEl('details', 'ok-help'); d.append(okEl('summary', null, 'Son maçlar (bu cihazda kayıtlı)'));
+      h.slice(0, 10).forEach((m) => d.append(okEl('p', 'sub', new Date(m.ts).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + m.rounds + ' tur · kazanan ' + m.names[m.winner] + ' · ' + m.names.map((n, i) => n + ' ' + m.totals[i]).join(', '))));
+      body.append(d);
+    } }
   const help = okEl('details', 'ok-help'); help.append(okEl('summary', null, 'Kurallar'));
   ['2-4 kişi. 106 taş: 4 renk × 1-13 × 2 + 2 sahte okey. Gösterge taşının aynı renkte bir fazlası "okey" (joker) olur; sahte okey, okey taşının yerine geçen sıradan bir taştır.',
    'Başlayan 22, diğerleri 21 taş alır. Sıra: desteden veya solundakinin attığı taştan çek, sonra bir taş at.',
@@ -2302,6 +2446,7 @@ function okCalcEl(v, me) {
 }
 function renderOkGame() {
   const g = $('#okGame'), v = OK.view; if (!g || !v) return;
+  if (OK.dragging) { OK.pendingRender = true; return; }
   g.replaceChildren();
   const me = v.seats[v.you], n = v.seats.length, myTurn = v.status === 'play' && v.turn === v.you;
   const canDraw = myTurn && v.phase === 'draw', canAct = myTurn && v.phase === 'discard';
@@ -2312,7 +2457,7 @@ function renderOkGame() {
   if (!v.melds.length) mt.append(okEl('span', 'sub', 'Masada açılmış grup yok'));
   const canProc = canAct && me.opened && OK.sel != null;
   v.melds.forEach((m, idx) => {
-    const box = okEl('div', 'ok-meld' + (canProc && m.type !== 'pair' ? ' target' : ''));
+    const box = okEl('div', 'ok-meld' + (canProc && m.type !== 'pair' ? ' target' : '')); box.dataset.idx = idx;
     box.append(okEl('small', null, v.seats[m.owner] ? v.seats[m.owner].name : '?'));
     const row = okEl('div', 'ok-mrow'); m.ids.forEach((id) => row.append(okTileEl(id, v.okey, 'sm'))); box.append(row);
     box.addEventListener('click', () => {
@@ -2341,7 +2486,7 @@ function renderOkGame() {
   board.append(center);
   // üst şerit
   const top = okEl('div', 'ok-topbar');
-  top.append(okEl('div', 'ok-mode', okModeText(v.opts)));
+  top.append(okEl('div', 'ok-mode', okModeText(OK.cur ? OK.cur.opts : v.opts) + ('  ·  Tur ' + (OK.ser ? OK.ser.round : 1) + '/' + ((OK.cur && OK.cur.opts && OK.cur.opts.rounds) || 1))));
   const msg = v.status === 'end' ? 'Oyun bitti' : (myTurn ? (v.phase === 'draw' ? 'Sıra sende: ortadan veya soldan çek' : (hasPending ? 'Soldan aldığın taşla aç/işle ya da geri bırak' : 'Sıra sende: bir taş at')) : v.seats[v.turn].name + ' oynuyor');
   top.append(okEl('div', 'ok-msg' + (myTurn ? ' mine' : ''), msg));
   const tr = okEl('div', 'ok-tr'); const mb = myBalNum();
@@ -2350,11 +2495,28 @@ function renderOkGame() {
   top.append(tr); board.append(top);
   board.append(okCalcEl(v, me));
   if (v.status === 'end') {
-    const r = okEl('div', 'ok-result'); const w = v.seats[v.winner];
-    r.append(okEl('b', null, (w ? w.name : '?') + ' kazandı'), okEl('span', 'sub', (v.reason || '') + (ACCOUNTS && OK.cur && OK.cur.stake ? ' · havuz kazanana gitti' : '')));
-    const ul = okEl('ul', 'ok-pen'); v.seats.forEach((s, k) => ul.append(okEl('li', null, s.name + ': ' + (v.pen ? v.pen[k] : '?') + ' ceza puanı')));
-    const cl = okEl('button', 'ok-sbtn out', 'Masadan çık'); cl.type = 'button'; cl.addEventListener('click', okLeave);
-    r.append(ul, cl); board.append(r);
+    const ser = OK.ser || { rounds: 1, round: 1, totals: v.pen || [], hist: [], final: true, winner: v.winner };
+    const r = okEl('div', 'ok-result');
+    const w = v.seats[v.winner];
+    const swin = v.seats[ser.winner];
+    r.append(okEl('b', null, ser.final ? (swin ? swin.name : '?') + ' maçı kazandı 🏆' : 'Tur ' + ser.round + '/' + ser.rounds + ' bitti: ' + (w ? w.name : '?') + ' aldı'));
+    r.append(okEl('span', 'sub', (v.reason || '') + (ser.final && ACCOUNTS && OK.cur && OK.cur.stake ? ' · havuz kazanana gitti' : '')));
+    // tur tablosu: her turun puanları kayıtlı, en altta toplam (düşük kazanır)
+    const tb = okEl('table', 'ok-score'); const hd = okEl('tr'); hd.append(okEl('th', null, ''));
+    v.seats.forEach((s) => hd.append(okEl('th', null, s.name))); tb.append(hd);
+    (ser.hist || []).forEach((h, ri) => { const tr = okEl('tr'); tr.append(okEl('td', 'rn', 'Tur ' + (ri + 1)));
+      h.scores.forEach((x, k) => tr.append(okEl('td', k === h.winner ? 'win' : '', String(x)))); tb.append(tr); });
+    const tt = okEl('tr', 'tot'); tt.append(okEl('td', 'rn', 'Toplam'));
+    v.seats.forEach((s, k) => tt.append(okEl('td', ser.final && k === ser.winner ? 'win' : '', String((ser.totals || [])[k] != null ? ser.totals[k] : ''))));
+    tb.append(tt); r.append(tb);
+    r.append(okEl('span', 'sub', 'Puan düşük olan iyi: bitiren -101, diğerleri elinde kalanın cezası.'));
+    const bt = okEl('div', 'ok-rbtns');
+    if (!ser.final) {
+      if (OK.host) { const nx = okEl('button', 'ok-sbtn go', 'Sonraki tur'); nx.type = 'button'; nx.addEventListener('click', okNextRound); bt.append(nx); }
+      else bt.append(okEl('span', 'sub', 'Kurucunun yeni turu başlatması bekleniyor…'));
+    }
+    const cl = okEl('button', 'ok-sbtn out', ser.final ? 'Masadan çık' : 'Çık'); cl.type = 'button'; cl.addEventListener('click', okLeave); bt.append(cl);
+    r.append(bt); board.append(r);
   }
   g.append(board);
   // alt: istaka + düğmeler
@@ -2375,14 +2537,13 @@ function renderOkGame() {
       const idx = r * RACK_COLS + k, id = OK.rack[idx];
       const slot = okEl('div', 'ok-slot' + (OK.sel === idx ? ' sel' : '')); slot.dataset.i = idx;
       if (id != null) {
-        const t = okTileEl(id, v.okey, (hint.has(id) ? 'hint ' : '') + (id === v.pending ? 'taken' : '')); t.draggable = true;
-        t.addEventListener('dragstart', (e) => { try { e.dataTransfer.setData('text/plain', String(idx)); e.dataTransfer.effectAllowed = 'move'; } catch (x) {} OK.drag = idx; });
+        const t = okTileEl(id, v.okey, (hint.has(id) ? 'hint ' : '') + (id === v.pending ? 'taken' : ''));
+        t.addEventListener('pointerdown', (e) => okStartDrag(e, idx, t, id, v));
         t.addEventListener('dblclick', () => { if (canAct) { OK.sel = null; okDo({ k: 'discard', id }); } });
         slot.append(t);
       }
-      slot.addEventListener('dragover', (e) => e.preventDefault());
-      slot.addEventListener('drop', (e) => { e.preventDefault(); const f = OK.drag; OK.drag = null; if (f != null) okMoveSlot(f, idx); });
       slot.addEventListener('click', () => {
+        if (OK.noClick) return;
         if (OK.sel == null) { if (OK.rack[idx] != null) { OK.sel = idx; renderOkGame(); } return; }
         if (OK.sel === idx) { OK.sel = null; renderOkGame(); return; }
         okMoveSlot(OK.sel, idx);
