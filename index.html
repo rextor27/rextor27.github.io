@@ -394,7 +394,7 @@ details.turn[open]{display:grid;gap:12px}
 .ok-center .otile{--tw:clamp(26px,4.2vw,44px)}
 .ok-seat.empty{opacity:.4}.ok-empty{background:rgba(255,255,255,.12)!important;box-shadow:0 0 0 2px rgba(255,255,255,.3) inset!important}
 .ok-din,.ok-dout{position:absolute;bottom:8px;z-index:3;display:grid;gap:4px;justify-items:center;align-content:center;min-width:84px;min-height:96px;padding:6px 8px;border-radius:12px;border:2px dashed rgba(255,255,255,.35);background:rgba(6,24,52,.45);color:#bcd6f6;font-size:10px;text-transform:uppercase;text-align:center}
-.ok-din{left:8px}.ok-dout{right:8px}.ok-din.pick{border-color:#ffd54a;cursor:pointer}.ok-dout.go{border-color:#7ff0a8}.ok-dout.over{background:rgba(127,240,168,.3)}.ok-dout .otile,.ok-din .otile{--tw:34px}.ok-din em,.ok-dout em{font-size:22px;opacity:.5;font-style:normal}
+.ok-dtiles{display:flex;gap:8px}.ok-dt{display:grid;gap:3px;justify-items:center}.ok-bar{color:#ffe9a8!important}.ok-bar.done{color:#7ff0a8!important}.ok-dout{min-width:84px}.ok-din{left:8px}.ok-dout{right:8px}.ok-din.pick{border-color:#ffd54a;cursor:pointer}.ok-dout.go{border-color:#7ff0a8}.ok-dout.over{background:rgba(127,240,168,.3)}.ok-dout .otile,.ok-din .otile{--tw:34px}.ok-din em,.ok-dout em{font-size:22px;opacity:.5;font-style:normal}
 .ok-ev{position:absolute;left:50%;bottom:130px;transform:translateX(-50%);z-index:3;display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;background:rgba(150,20,20,.85);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}.ok-ev .otile{--tw:22px}
 .ok-calc{position:absolute;left:104px;bottom:8px;width:176px;z-index:3;border-radius:12px;background:rgba(6,24,52,.82);color:#e8f1ff;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.35);overflow:hidden}
 .ok-calc.one{width:auto;min-width:96px;padding:8px 14px;display:grid;gap:2px;text-align:center}.ok-calc.one small{color:#bcd6f6;font-size:11px}.ok-calc.one b{font:800 26px/1 var(--display);color:#ffe9a8}
@@ -416,7 +416,7 @@ details.turn[open]{display:grid;gap:12px}
 .ok-sdisc{display:grid;gap:2px;justify-items:center;min-height:44px}.ok-sdisc small{font-size:9px;color:#bcd6f6;text-transform:uppercase}
 .ok-melds{position:absolute;inset:0;padding:104px 96px 14px;display:flex;flex-wrap:wrap;gap:12px 16px;align-content:flex-start;overflow:auto}
 .ok-melds .sub{color:#bcd6f6;margin:auto}
-.ok-melds{inset:0 0 118px 0;padding:120px 84px 6px}.ok-melds .otile.sm{--tw:min(var(--mt,26px),calc((100vw - 60px)/22))}
+.ok-melds{inset:0 0 118px 0;padding:120px 84px 6px;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:6px}.ok-melds .ok-meld{display:flex;align-items:center;gap:8px;grid-template-columns:none}.ok-melds .ok-meld small{min-width:44px;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}.ok-melds .otile.sm{--tw:min(var(--mt,26px),calc((100vw - 60px)/22))}
 @media (max-width:760px){.ok-din,.ok-dout{min-width:62px;min-height:80px;padding:4px}.ok-din .otile,.ok-dout .otile{--tw:26px}.ok-calc{left:76px}.ok-ev{bottom:118px;font-size:11px}.ok-melds{inset:0 0 104px 0}}
 .ok-meld{display:grid;gap:2px;padding:3px 4px;border-radius:8px}.ok-meld small{font-size:9px;color:#bcd6f6;line-height:1}
 .ok-meld.target{outline:2px dashed #ffe08a;cursor:pointer;background:rgba(255,224,138,.12)}.ok-mrow{display:flex;gap:2px}
@@ -807,7 +807,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.8.1';
+const VERSION = '3.9.3';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -1807,7 +1807,7 @@ function okNew(names, opts, rnd, ext) {
   const ii = ids.findIndex((i) => i < 104); const ind = ids.splice(ii, 1)[0];
   const it = okTile(ind), okey = { c: it.c, n: (it.n % 13) + 1 };
   const starter = ext && ext.starter != null ? ext.starter : Math.floor((rnd ? rnd() : Math.random()) * names.length);
-  const seats = names.map((name, i) => ({ name, hand: ids.splice(0, i === starter ? 22 : 21), opened: false, pairs: false, discards: [], gone: false, pending: null, pendFrom: -1, turnOpen: false, extra: 0 }));
+  const seats = names.map((name, i) => ({ name, hand: ids.splice(0, i === starter ? 22 : 21), opened: false, pairs: false, openPts: 0, discards: [], gone: false, pending: null, pendFrom: -1, turnOpen: false, extra: 0 }));
   if (ext && ext.gone) ext.gone.forEach((i) => { if (seats[i]) { seats[i].gone = true; seats[i].hand = []; } });   // önceki turlarda ayrılanlar
   const o = opts || {};
   return { seats, deck: ids, ind, okey, turn: starter, phase: 'discard', melds: [], status: 'play', winner: null, reason: '', pen: null, opts: { help: !!o.help, fold: !!o.fold }, minSet: 101, minPairs: 5 };
@@ -1915,9 +1915,9 @@ function okAct(g, i, a) {
     let use = null, pairs = false;
     if (s.opened) {   // açtıktan sonra elde yeni oluşan perleri de indirebilirsin (ek puan şartı yok)
       if (s.pairs) { use = groups.filter((gr) => gr.length === 2 && okPair(gr[0], gr[1], g.okey)); pairs = true; }
-      else use = sets.map((x) => x.gr);
+      else use = sets.map((x) => x.gr).concat(groups.filter((gr) => gr.length === 2 && okPair(gr[0], gr[1], g.okey)));
       if (!use.length) return bad('İndirilecek geçerli per yok. Perleri boş yuvayla ayır.');
-      use.forEach((gr) => { gr.forEach((id) => s.hand.splice(s.hand.indexOf(id), 1)); g.melds.push({ owner: i, ids: pairs ? gr.slice() : okOrder(gr, g.okey), type: pairs ? 'pair' : 'run' }); });
+      use.forEach((gr) => { const pr = gr.length === 2; gr.forEach((id) => s.hand.splice(s.hand.indexOf(id), 1)); g.melds.push({ owner: i, ids: pr ? gr.slice() : okOrder(gr, g.okey), type: pr ? 'pair' : 'run' }); });
       if (s.pending != null && !has(s.pending)) s.pending = null;
       if (!s.hand.length) okEnd(g, i, 'Eli bitirdi');
       return { ok: true };
@@ -1931,7 +1931,8 @@ function okAct(g, i, a) {
     if (s.pending != null && has(s.pending) && !use.some((gr) => gr.includes(s.pending))) return bad('Soldan aldığın taşı da açılışa katmalısın.');
     use.forEach((gr) => { gr.forEach((id) => s.hand.splice(s.hand.indexOf(id), 1)); g.melds.push({ owner: i, ids: pairs ? gr.slice() : okOrder(gr, g.okey), type: pairs ? 'pair' : 'run' }); });
     s.opened = true; s.pairs = pairs; s.turnOpen = true; s.pending = null;
-    if (g.opts.fold) { if (pairs) g.minPairs = Math.max(g.minPairs, use.length + 1); else g.minSet = Math.max(g.minSet, total + 1); }
+    s.openPts = pairs ? use.length : total;
+    if (g.opts.fold) { if (pairs) g.minPairs = Math.max(g.minPairs, use.length + 1); else g.minSet = Math.max(g.minSet, total + 1); }   // katlamalı: sonrakiler açılan sayıdan fazlasını açmak zorunda
     if (!s.hand.length) okEnd(g, i, 'Eli bitirdi');
     return { ok: true };
   }
@@ -1969,7 +1970,7 @@ function okView(g, i) {
   return {
     you: i, status: g.status, turn: g.turn, phase: g.phase, ind: g.ind, okey: g.okey, deck: g.deck.length,
     winner: g.winner, reason: g.reason, pen: g.pen, ev: g.ev || null, melds: g.melds, opts: g.opts, minSet: g.minSet, minPairs: g.minPairs, pending: g.seats[i] ? g.seats[i].pending : null, turnOpen: g.seats[i] ? g.seats[i].turnOpen : false,
-    seats: g.seats.map((s, k) => ({ name: s.name, n: s.hand.length, opened: s.opened, pairs: s.pairs, extra: s.extra || 0, gone: s.gone, disc: s.discards.slice(-4), dn: s.discards.length, hand: (k === i || end) ? s.hand : undefined })),
+    seats: g.seats.map((s, k) => ({ name: s.name, n: s.hand.length, opened: s.opened, pairs: s.pairs, openPts: s.openPts || 0, extra: s.extra || 0, gone: s.gone, disc: s.discards.slice(-4), dn: s.discards.length, hand: k === i ? s.hand : undefined })),
   };
 }
 /*OKEY-ENGINE-END*/
@@ -2078,7 +2079,7 @@ function okSetView(m) {
     if (m.v.ev && (!OK.view || !OK.view.ev || OK.view.ev.seq < m.v.ev.seq) && m.v.seats[m.v.ev.who] && m.v.ev.who !== m.v.you) toast(m.v.seats[m.v.ev.who].name + ' işlek taş attı: +' + m.v.ev.pen + ' ceza', 3500);
     okSyncRack(m.v.seats[m.v.you] && m.v.seats[m.v.you].hand || []);
     if (m.v.status === 'end' && OK.ser && OK.ser.final) setTimeout(okLoadBal, 1500);
-    else if (m.v.turn === m.v.you && m.v.phase === 'draw' && !okDlgOpen()) toast('Okey masasında sıra sende', 3000);
+    else if (m.v.status === 'play' && m.v.turn === m.v.you && m.v.phase === 'draw' && prevTurn !== 'draw') { okBeep(); if (!okDlgOpen()) toast('Okey masasında sıra sende', 3000); }
   } else { OK.view = null; c.status = 'open'; }
   renderOk();
 }
@@ -2190,7 +2191,7 @@ function okSyncRack(hand) {
 function okStartDrag(e, idx, tileEl, id, v) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const sx = e.clientX, sy = e.clientY, pid = e.pointerId; let ghost = null, over = null;
-  const dlg = $('#okDlg');
+  const dlg = $('#okDlg'); const grp = okGroupAt(idx, v), goff = grp ? idx - grp.a : 0;
   const clearOver = () => { if (over) { over.classList.remove('over'); over = null; } };
   const move = (ev) => {
     if (ev.pointerId !== pid) return;
@@ -2198,8 +2199,13 @@ function okStartDrag(e, idx, tileEl, id, v) {
       if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return;
       OK.dragging = true;
       const r = tileEl.getBoundingClientRect();
+      if (grp) {
+        ghost = okEl('div'); ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:99;display:flex;gap:4px;opacity:.92;transform:scale(1.08) rotate(-2deg)';
+        for (let q = grp.a; q <= grp.b; q++) { const te = document.querySelector('.ok-slot[data-i="' + q + '"] .otile'); if (te) { const c = te.cloneNode(true); c.style.setProperty('--tw', r.width + 'px'); ghost.append(c); te.style.opacity = '.25'; } }
+        dlg.appendChild(ghost); tileEl.style.opacity = '.25';
+      } else {
       ghost = tileEl.cloneNode(true); ghost.classList.add('ghost'); ghost.style.cssText = 'position:fixed;pointer-events:none;z-index:99;width:' + r.width + 'px;height:' + r.height + 'px;--tw:' + r.width + 'px;opacity:.92;transform:scale(1.12) rotate(-3deg)';
-      dlg.appendChild(ghost); tileEl.style.opacity = '.25';
+      dlg.appendChild(ghost); tileEl.style.opacity = '.25'; }
     }
     ev.preventDefault();
     ghost.style.left = (ev.clientX - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (ev.clientY - ghost.offsetHeight / 2) + 'px';
@@ -2213,7 +2219,9 @@ function okStartDrag(e, idx, tileEl, id, v) {
     const el = ev.type === 'pointerup' ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
     ghost.remove(); clearOver(); OK.dragging = false; OK.noClick = true; setTimeout(() => { OK.noClick = false; }, 60);
     const slot = el && el.closest('.ok-slot'), meld = el && el.closest('.ok-meld'), at = el && (el.closest('.ok-sbtn.at') || el.closest('.ok-dout'));
-    if (slot) okMoveSlot(idx, +slot.dataset.i);
+    if (slot && grp) okMoveGroup(grp, goff, +slot.dataset.i);
+    else if (grp) { OK.pendingRender = false; renderOkGame(); }
+    else if (slot) okMoveSlot(idx, +slot.dataset.i);
     else if (meld && v.melds[+meld.dataset.idx] && v.melds[+meld.dataset.idx].type !== 'pair') { OK.sel = null; OK.pendingRender = false; okDo({ k: 'proc', id, meld: +meld.dataset.idx }); renderOkGame(); }
     else if (at && !at.disabled && !at.classList.contains('off')) { OK.sel = null; okDo({ k: 'discard', id }); }
     else { tileEl.style.opacity = ''; if (OK.pendingRender) { OK.pendingRender = false; renderOkGame(); } }
@@ -2242,6 +2250,31 @@ function okDragDraw(e, el, act) {
     if (t && t.closest && (t.closest('.ok-dock') || t.closest('.ok-rack'))) okDo(act);
   };
   document.addEventListener('pointermove', move, { passive: false }); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+}
+function okBeep() {
+  try {
+    const ac = OK.ac || (OK.ac = new (window.AudioContext || window.webkitAudioContext)()); if (ac.state === 'suspended') ac.resume();
+    [[880, 0], [1175, 0.16]].forEach(([f, d]) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = f; o.connect(gn); gn.connect(ac.destination);
+      const t = ac.currentTime + d; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.25, t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.start(t); o.stop(t + 0.32); });
+  } catch (e) {}
+}
+// Per olmuş (geçerli grup) bitişik taşlar birlikte sürüklenir
+function okGroupAt(idx, v) {
+  const r = Math.floor(idx / RACK_COLS); let a = idx, b = idx;
+  while (a - 1 >= r * RACK_COLS && OK.rack[a - 1] != null) a--;
+  while (b + 1 < (r + 1) * RACK_COLS && OK.rack[b + 1] != null) b++;
+  const ids = OK.rack.slice(a, b + 1), len = ids.length;
+  if (len < 2) return null;
+  const ok = len >= 3 ? !!okMeld(ids.map((id) => okEff(id, v.okey))) : okPair(ids[0], ids[1], v.okey);
+  return ok ? { a, b } : null;
+}
+function okMoveGroup(grp, off, ti) {
+  OK.pendingRender = false;
+  const len = grp.b - grp.a + 1, r = Math.floor(ti / RACK_COLS);
+  const st = Math.max(r * RACK_COLS, Math.min(ti - off, r * RACK_COLS + RACK_COLS - len));
+  for (let t = st; t < st + len; t++) { if (OK.rack[t] != null && !(t >= grp.a && t <= grp.b)) { toast('Buraya sığmıyor, boş yer seç'); renderOkGame(); return; } }
+  const ids = OK.rack.slice(grp.a, grp.b + 1); for (let t = grp.a; t <= grp.b; t++) OK.rack[t] = null;
+  ids.forEach((id, k) => { OK.rack[st + k] = id; }); OK.sel = null; renderOkGame();
 }
 function okMoveSlot(from, to) {
   OK.pendingRender = false;
@@ -2383,7 +2416,7 @@ function renderOkLobby(body) {
   { const l = okEl('label', 'ok-lbl', 'Tur sayısı'); const sel = okEl('select', 'input'); sel.id = 'okRounds';
     [1, 3, 5, 7, 11, 15, 21].forEach((n) => { const o = okEl('option', null, n + ' tur'); o.value = n; sel.append(o); }); sel.value = '3'; l.append(sel); f.append(l); }
   const mkT = (id, txt, on) => { const l = okEl('label', 'ok-chk'); const c = okEl('input'); c.type = 'checkbox'; c.id = id; c.checked = on; l.append(c, okEl('span', null, txt)); return l; };
-  f.append(mkT('okHelp', 'Yardımlı (işlenecek taşlar gösterilir)', true), mkT('okFold', 'Katlamalı (sonraki açış öncekinden büyük olmalı)', false));
+  f.append(mkT('okHelp', 'Yardımlı (işlenecek taşlar gösterilir)', true), mkT('okFold', 'Katlamalı (sonraki açış, öncekinin açtığı sayıdan fazla olmalı; katlamasızda hep 101)', false));
   const b = okEl('button', 'btn primary', 'Masa kur'); b.type = 'button'; b.addEventListener('click', okCreate); f.append(b);
   body.append(f);
   body.append(okEl('h3', null, 'Açık masalar'));
@@ -2463,11 +2496,12 @@ function renderOkWaiting(body) {
   body.append(act);
 }
 function okSeatEl(v, k, left, canDraw, pos) {
+  const hideDisc = k === left || (pos === 'right' && v.seats.length > 2);
   const s = v.seats[k];
   const d = okEl('div', 'ok-seat ' + pos + (v.turn === k && v.status === 'play' ? ' turn' : '') + (s.gone ? ' gone' : ''));
-  d.append(avatarEl(s.name, 'md'), okEl('b', null, s.name), okEl('span', null, s.gone ? 'ayrıldı' : s.n + ' taş' + (s.opened ? ' · açtı' + (s.pairs ? ' (çift)' : '') : '') + (s.extra ? ' · ceza +' + s.extra : '')));
+  d.append(avatarEl(s.name, 'md'), okEl('b', null, s.name), okEl('span', null, s.gone ? 'ayrıldı' : s.n + ' taş' + (s.opened ? ' · açtı ' + (s.pairs ? s.openPts + ' çift' : s.openPts + ' puan') : '') + (s.extra ? ' · ceza +' + s.extra : '')));
   const dc = okEl('div', 'ok-sdisc');
-  if (s.disc.length && k !== left) {
+  if (s.disc.length && !hideDisc) {
     const pick = false;
     const t = okTileEl(s.disc[s.disc.length - 1], v.okey, pick ? 'pick' : '');
     if (pick) { t.title = 'Bu taşı al (açmak veya işlemek için)'; t.addEventListener('click', () => okDo({ k: 'draw', from: 'discard' })); }
@@ -2497,6 +2531,8 @@ function okCalc(v) {
 function okCalcEl(v, me) {
   const c = okCalc(v), box = okEl('div', 'ok-calc one');
   box.append(okEl('small', null, 'Perlerin toplamı'), okEl('b', null, String(c.total)));
+  const mine = v.seats[v.you];
+  box.append(okEl('small', 'ok-bar' + (mine.opened ? ' done' : ''), mine.opened ? 'Açtın: ' + (mine.pairs ? mine.openPts + ' çift' : mine.openPts + ' puan') : 'Açmak için: ' + v.minSet + ' puan / ' + v.minPairs + ' çift'));
   return box;
 }
 function renderOkGame() {
@@ -2508,7 +2544,7 @@ function renderOkGame() {
   const hasPending = v.pending != null && OK.rack.includes(v.pending);
   const board = okEl('div', 'ok-board');
   // masadaki gruplar (üst yarı)
-  const mt = okEl('div', 'ok-melds'); { const N = v.melds.reduce((t, m) => t + m.ids.length, 0); mt.style.setProperty('--mt', (N <= 16 ? 28 : N <= 28 ? 24 : N <= 42 ? 20 : 16) + 'px'); }
+  const mt = okEl('div', 'ok-melds'); { const N = v.melds.reduce((t, m) => t + m.ids.length, 0); mt.style.setProperty('--mt', (Math.min(N <= 16 ? 28 : N <= 28 ? 24 : N <= 42 ? 20 : 16, v.melds.length <= 4 ? 28 : v.melds.length <= 6 ? 24 : v.melds.length <= 8 ? 20 : 16)) + 'px'); }
   if (!v.melds.length) mt.append(okEl('span', 'sub', 'Masada açılmış grup yok'));
   const canProc = canAct && me.opened && OK.sel != null;
   v.melds.forEach((m, idx) => {
@@ -2547,7 +2583,12 @@ function renderOkGame() {
   board.append(li);
   const ro = okEl('div', 'ok-dout' + (canAct ? ' go' : ' off'));
   ro.append(okEl('small', null, canAct ? 'Taşı buraya bırak = at' : 'Attığın taşlar'));
-  if (me.disc.length) ro.append(okTileEl(me.disc[me.disc.length - 1], v.okey)); else ro.append(okEl('em', null, '—'));
+  const rr = okEl('div', 'ok-dtiles');
+  if (me.disc.length) { const w = okEl('div', 'ok-dt'); w.append(okEl('small', null, 'Sen'), okTileEl(me.disc[me.disc.length - 1], v.okey)); rr.append(w); }
+  const ri = v.seats.findIndex((x, j) => j === (function () { for (let q = 1; q < n; q++) { const j2 = (v.you + q) % n; if (!v.seats[j2].gone) return j2; } return -1; })());
+  if (n > 2 && ri >= 0 && v.seats[ri].disc.length) { const w = okEl('div', 'ok-dt'); w.append(okEl('small', null, v.seats[ri].name), okTileEl(v.seats[ri].disc[v.seats[ri].disc.length - 1], v.okey)); rr.append(w); }
+  if (!rr.children.length) rr.append(okEl('em', null, '—'));
+  ro.append(rr);
   board.append(ro);
   if (v.ev && v.seats[v.ev.who]) { const eb = okEl('div', 'ok-ev'); eb.append(okTileEl(v.ev.id, v.okey, 'sm'), okEl('span', null, (v.ev.who === v.you ? 'Sen' : v.seats[v.ev.who].name) + ' işlek taş attı · +' + v.ev.pen + ' ceza')); board.append(eb); }
   // üst şerit
