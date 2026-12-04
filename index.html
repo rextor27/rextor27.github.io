@@ -393,7 +393,10 @@ details.turn[open]{display:grid;gap:12px}
 .ok-center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;gap:14px;align-items:flex-end;padding:10px 16px;border-radius:16px;background:rgba(6,24,52,.45);z-index:1}
 .ok-center .otile{--tw:clamp(26px,4.2vw,44px)}
 .ok-seat.empty{opacity:.4}.ok-empty{background:rgba(255,255,255,.12)!important;box-shadow:0 0 0 2px rgba(255,255,255,.3) inset!important}
-.ok-calc{position:absolute;left:8px;bottom:8px;width:176px;z-index:3;border-radius:12px;background:rgba(6,24,52,.82);color:#e8f1ff;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.35);overflow:hidden}
+.ok-din,.ok-dout{position:absolute;bottom:8px;z-index:3;display:grid;gap:4px;justify-items:center;align-content:center;min-width:84px;min-height:96px;padding:6px 8px;border-radius:12px;border:2px dashed rgba(255,255,255,.35);background:rgba(6,24,52,.45);color:#bcd6f6;font-size:10px;text-transform:uppercase;text-align:center}
+.ok-din{left:8px}.ok-dout{right:8px}.ok-din.pick{border-color:#ffd54a;cursor:pointer}.ok-dout.go{border-color:#7ff0a8}.ok-dout.over{background:rgba(127,240,168,.3)}.ok-dout .otile,.ok-din .otile{--tw:34px}.ok-din em,.ok-dout em{font-size:22px;opacity:.5;font-style:normal}
+.ok-ev{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:3;display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;background:rgba(150,20,20,.85);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}.ok-ev .otile{--tw:22px}
+.ok-calc{position:absolute;left:104px;bottom:8px;width:176px;z-index:3;border-radius:12px;background:rgba(6,24,52,.82);color:#e8f1ff;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.35);overflow:hidden}
 .ok-calc.one{width:auto;min-width:96px;padding:8px 14px;display:grid;gap:2px;text-align:center}.ok-calc.one small{color:#bcd6f6;font-size:11px}.ok-calc.one b{font:800 26px/1 var(--display);color:#ffe9a8}
 .ok-calc-h{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:8px;padding:8px 10px;cursor:pointer;background:rgba(255,255,255,.08)}.ok-calc-h span{color:#ffe9a8;font-weight:700}
 .ok-calc.min .ok-calc-b{display:none}.ok-calc-b{padding:6px 10px 8px;display:grid;gap:3px;max-height:34vh;overflow:auto}
@@ -414,7 +417,7 @@ details.turn[open]{display:grid;gap:12px}
 .ok-melds{position:absolute;inset:0;padding:104px 96px 14px;display:flex;flex-wrap:wrap;gap:12px 16px;align-content:flex-start;overflow:auto}
 .ok-melds .sub{color:#bcd6f6;margin:auto}
 .ok-melds{inset:0 0 calc(48% + 56px) 0;padding-top:130px;padding-bottom:6px}
-@media (max-width:760px){.ok-melds{inset:0 0 calc(54% + 50px) 0}}
+@media (max-width:760px){.ok-din,.ok-dout{min-width:62px;min-height:80px;padding:4px}.ok-din .otile,.ok-dout .otile{--tw:26px}.ok-calc{left:76px}.ok-ev{bottom:96px;font-size:11px}.ok-melds{inset:0 0 calc(54% + 50px) 0}}
 .ok-meld{display:grid;gap:2px;padding:3px 4px;border-radius:8px}.ok-meld small{font-size:9px;color:#bcd6f6;line-height:1}
 .ok-meld.target{outline:2px dashed #ffe08a;cursor:pointer;background:rgba(255,224,138,.12)}.ok-mrow{display:flex;gap:2px}
 .ok-result{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);z-index:5;display:grid;gap:6px;min-width:min(88%,320px);padding:16px 20px;border-radius:16px;background:rgba(6,24,52,.92);color:#fff;border:2px solid #ffd54a;text-align:center}
@@ -436,7 +439,7 @@ details.turn[open]{display:grid;gap:12px}
   .ok-side.l{grid-area:l;grid-auto-flow:column}.ok-side.r{grid-area:r;grid-auto-flow:column}.ok-sbtn{min-width:0;padding:10px 4px}
   .ok-rack,.ok-slot,.ok-slot .otile{--tw:clamp(16px,calc((100vw - 56px)/15 - 4px),46px)}
   .ok-seat .avatar{width:38px;height:38px;font-size:14px}.ok-melds{padding:116px 54px 10px}.ok-seat b{max-width:64px}
-  .ok-calc{width:150px;font-size:11px;bottom:4px;left:4px}.ok-calc:not(.min) .ok-calc-b{max-height:26vh}.ok-center{top:46%;gap:8px;padding:8px 10px}.ok-center .otile{--tw:30px}.ok-mode{display:none}
+  .ok-calc{width:150px;font-size:11px;bottom:4px;left:76px}.ok-calc:not(.min) .ok-calc-b{max-height:26vh}.ok-center{top:46%;gap:8px;padding:8px 10px}.ok-center .otile{--tw:30px}.ok-mode{display:none}
 }
 #okOpen{margin-top:2px}
 </style>
@@ -804,7 +807,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.7.0';
+const VERSION = '3.8.0';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -1804,7 +1807,7 @@ function okNew(names, opts, rnd, ext) {
   const ii = ids.findIndex((i) => i < 104); const ind = ids.splice(ii, 1)[0];
   const it = okTile(ind), okey = { c: it.c, n: (it.n % 13) + 1 };
   const starter = ext && ext.starter != null ? ext.starter : Math.floor((rnd ? rnd() : Math.random()) * names.length);
-  const seats = names.map((name, i) => ({ name, hand: ids.splice(0, i === starter ? 22 : 21), opened: false, pairs: false, discards: [], gone: false, pending: null, pendFrom: -1, turnOpen: false }));
+  const seats = names.map((name, i) => ({ name, hand: ids.splice(0, i === starter ? 22 : 21), opened: false, pairs: false, discards: [], gone: false, pending: null, pendFrom: -1, turnOpen: false, extra: 0 }));
   if (ext && ext.gone) ext.gone.forEach((i) => { if (seats[i]) { seats[i].gone = true; seats[i].hand = []; } });   // önceki turlarda ayrılanlar
   const o = opts || {};
   return { seats, deck: ids, ind, okey, turn: starter, phase: 'discard', melds: [], status: 'play', winner: null, reason: '', pen: null, opts: { help: !!o.help, fold: !!o.fold }, minSet: 101, minPairs: 5 };
@@ -1847,9 +1850,9 @@ function okNext(g, i) { const n = g.seats.length; for (let k = 1; k <= n; k++) {
 function okPrev(g, i) { const n = g.seats.length; for (let k = 1; k <= n; k++) { const j = (i - k + n * 2) % n; if (!g.seats[j].gone) return j; } return i; }
 function okPenalty(g, seat) {
   if (seat.gone) return 999;
-  if (!seat.opened) return 202;
+  if (!seat.opened) return 202 + (seat.extra || 0);
   const sum = seat.hand.reduce((s, id) => { const e = okEff(id, g.okey); return s + (e.w ? 101 : e.n); }, 0);
-  return seat.pairs ? sum * 2 : sum;   // çiftle açan, elde kalanın 2 katı öder
+  return (seat.pairs ? sum * 2 : sum) + (seat.extra || 0);   // çiftle açan, elde kalanın 2 katı öder
 }
 function okEnd(g, winner, reason) {
   g.status = 'end'; g.reason = reason; g.pen = g.seats.map((s) => okPenalty(g, s));
@@ -1891,12 +1894,15 @@ function okAct(g, i, a) {
   if (a.k === 'discard') {
     if (s.pending != null && has(s.pending)) return bad('Soldan aldığın taşı el açarak veya işleyerek kullanmalısın; kullanamıyorsan "Geri bırak"a bas.');
     if (!has(a.id)) return bad('Bu taş elinde yok');
+    const de = okEff(a.id, g.okey);
+    if (!de.w && g.melds.some((m) => m.type !== 'pair' && okMeld(m.ids.concat(a.id).map((x) => okEff(x, g.okey))))) {   // işlek taş: masadaki bir pere işleyen taşı atana ceza
+      s.extra = (s.extra || 0) + 101; g.ev = { seq: (g.ev ? g.ev.seq : 0) + 1, who: i, id: a.id, pen: 101 };
+    }
     s.hand.splice(s.hand.indexOf(a.id), 1); s.discards.push(a.id);
     if (!s.hand.length) { okEnd(g, i, 'Eli bitirdi'); return { ok: true }; }
     g.turn = okNext(g, i); g.phase = 'draw'; return { ok: true };
   }
   if (a.k === 'open') {
-    if (s.opened) return bad('Elini zaten açtın');
     if (!Array.isArray(a.groups)) return bad('Grup yok');
     const seen = new Set(); const groups = [];
     for (const gr of a.groups.slice(0, 20)) {
@@ -1907,6 +1913,15 @@ function okAct(g, i, a) {
     const sets = groups.filter((gr) => gr.length >= 3).map((gr) => ({ gr, m: okMeld(gr.map((id) => okEff(id, g.okey))) })).filter((x) => x.m);
     const total = sets.reduce((t, x) => t + x.m.value, 0);
     let use = null, pairs = false;
+    if (s.opened) {   // açtıktan sonra elde yeni oluşan perleri de indirebilirsin (ek puan şartı yok)
+      if (s.pairs) { use = groups.filter((gr) => gr.length === 2 && okPair(gr[0], gr[1], g.okey)); pairs = true; }
+      else use = sets.map((x) => x.gr);
+      if (!use.length) return bad('İndirilecek geçerli per yok. Perleri boş yuvayla ayır.');
+      use.forEach((gr) => { gr.forEach((id) => s.hand.splice(s.hand.indexOf(id), 1)); g.melds.push({ owner: i, ids: pairs ? gr.slice() : okOrder(gr, g.okey), type: pairs ? 'pair' : 'run' }); });
+      if (s.pending != null && !has(s.pending)) s.pending = null;
+      if (!s.hand.length) okEnd(g, i, 'Eli bitirdi');
+      return { ok: true };
+    }
     if (total >= g.minSet) use = sets.map((x) => x.gr);
     else {
       const pr = groups.filter((gr) => gr.length === 2 && okPair(gr[0], gr[1], g.okey));
@@ -1937,8 +1952,8 @@ function okView(g, i) {
   const end = g.status === 'end';
   return {
     you: i, status: g.status, turn: g.turn, phase: g.phase, ind: g.ind, okey: g.okey, deck: g.deck.length,
-    winner: g.winner, reason: g.reason, pen: g.pen, melds: g.melds, opts: g.opts, minSet: g.minSet, minPairs: g.minPairs, pending: g.seats[i] ? g.seats[i].pending : null, turnOpen: g.seats[i] ? g.seats[i].turnOpen : false,
-    seats: g.seats.map((s, k) => ({ name: s.name, n: s.hand.length, opened: s.opened, pairs: s.pairs, gone: s.gone, disc: s.discards.slice(-4), dn: s.discards.length, hand: (k === i || end) ? s.hand : undefined })),
+    winner: g.winner, reason: g.reason, pen: g.pen, ev: g.ev || null, melds: g.melds, opts: g.opts, minSet: g.minSet, minPairs: g.minPairs, pending: g.seats[i] ? g.seats[i].pending : null, turnOpen: g.seats[i] ? g.seats[i].turnOpen : false,
+    seats: g.seats.map((s, k) => ({ name: s.name, n: s.hand.length, opened: s.opened, pairs: s.pairs, extra: s.extra || 0, gone: s.gone, disc: s.discards.slice(-4), dn: s.discards.length, hand: (k === i || end) ? s.hand : undefined })),
   };
 }
 /*OKEY-ENGINE-END*/
@@ -2044,6 +2059,7 @@ function okSetView(m) {
   if (m.a === 'view' && m.v && Array.isArray(m.v.seats)) {
     const prevTurn = OK.view && OK.view.turn === OK.view.you && OK.view.status === 'play' ? OK.view.phase : null;
     OK.view = m.v; c.status = 'playing'; OK.ser = m.ser && typeof m.ser === 'object' ? m.ser : null; if (!OK.host) c.ser = OK.ser;
+    if (m.v.ev && (!OK.view || !OK.view.ev || OK.view.ev.seq < m.v.ev.seq) && m.v.seats[m.v.ev.who] && m.v.ev.who !== m.v.you) toast(m.v.seats[m.v.ev.who].name + ' işlek taş attı: +' + m.v.ev.pen + ' ceza', 3500);
     okSyncRack(m.v.seats[m.v.you] && m.v.seats[m.v.you].hand || []);
     if (m.v.status === 'end' && OK.ser && OK.ser.final) setTimeout(okLoadBal, 1500);
     else if (m.v.turn === m.v.you && m.v.phase === 'draw' && !okDlgOpen()) toast('Okey masasında sıra sende', 3000);
@@ -2060,7 +2076,7 @@ function okScoreRound() {
   const g = OK.game, c = OK.cur, n = c.names.length;
   const ser = c.ser || (c.ser = { rounds: c.opts.rounds || 1, round: 1, totals: new Array(n).fill(0), hist: [], final: false, winner: null });
   const wentOut = g.reason === 'Eli bitirdi';
-  const scores = g.seats.map((s, i) => (s.gone ? 0 : (i === g.winner && wentOut ? -101 : g.pen[i])));
+  const scores = g.seats.map((s, i) => (s.gone ? 0 : (i === g.winner && wentOut ? -101 + (s.extra || 0) : g.pen[i])));
   ser.hist.push({ scores, winner: g.winner, reason: g.reason });
   scores.forEach((x, i) => { ser.totals[i] += x; });
   const alive = g.seats.map((s, i) => i).filter((i) => !g.seats[i].gone);
@@ -2171,7 +2187,7 @@ function okStartDrag(e, idx, tileEl, id, v) {
     }
     ev.preventDefault();
     ghost.style.left = (ev.clientX - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (ev.clientY - ghost.offsetHeight / 2) + 'px';
-    const el = document.elementFromPoint(ev.clientX, ev.clientY), sl = el && el.closest ? (el.closest('.ok-slot') || el.closest('.ok-meld.target') || el.closest('.ok-sbtn.at')) : null;
+    const el = document.elementFromPoint(ev.clientX, ev.clientY), sl = el && el.closest ? (el.closest('.ok-slot') || el.closest('.ok-meld.target') || el.closest('.ok-sbtn.at') || el.closest('.ok-dout')) : null;
     if (sl !== over) { clearOver(); over = sl; if (over) over.classList.add('over'); }
   };
   const end = (ev) => {
@@ -2180,10 +2196,10 @@ function okStartDrag(e, idx, tileEl, id, v) {
     if (!ghost) return;
     const el = ev.type === 'pointerup' ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
     ghost.remove(); clearOver(); OK.dragging = false; OK.noClick = true; setTimeout(() => { OK.noClick = false; }, 60);
-    const slot = el && el.closest('.ok-slot'), meld = el && el.closest('.ok-meld'), at = el && el.closest('.ok-sbtn.at');
+    const slot = el && el.closest('.ok-slot'), meld = el && el.closest('.ok-meld'), at = el && (el.closest('.ok-sbtn.at') || el.closest('.ok-dout'));
     if (slot) okMoveSlot(idx, +slot.dataset.i);
     else if (meld && v.melds[+meld.dataset.idx] && v.melds[+meld.dataset.idx].type !== 'pair') { OK.sel = null; OK.pendingRender = false; okDo({ k: 'proc', id, meld: +meld.dataset.idx }); renderOkGame(); }
-    else if (at && !at.disabled) { OK.sel = null; okDo({ k: 'discard', id }); }
+    else if (at && !at.disabled && !at.classList.contains('off')) { OK.sel = null; okDo({ k: 'discard', id }); }
     else { tileEl.style.opacity = ''; if (OK.pendingRender) { OK.pendingRender = false; renderOkGame(); } }
   };
   document.addEventListener('pointermove', move, { passive: false }); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
@@ -2410,13 +2426,13 @@ function renderOkWaiting(body) {
 function okSeatEl(v, k, left, canDraw, pos) {
   const s = v.seats[k];
   const d = okEl('div', 'ok-seat ' + pos + (v.turn === k && v.status === 'play' ? ' turn' : '') + (s.gone ? ' gone' : ''));
-  d.append(avatarEl(s.name, 'md'), okEl('b', null, s.name), okEl('span', null, s.gone ? 'ayrıldı' : s.n + ' taş' + (s.opened ? ' · açtı' + (s.pairs ? ' (çift)' : '') : '')));
+  d.append(avatarEl(s.name, 'md'), okEl('b', null, s.name), okEl('span', null, s.gone ? 'ayrıldı' : s.n + ' taş' + (s.opened ? ' · açtı' + (s.pairs ? ' (çift)' : '') : '') + (s.extra ? ' · ceza +' + s.extra : '')));
   const dc = okEl('div', 'ok-sdisc');
-  if (s.disc.length) {
-    const pick = k === left && canDraw;
+  if (s.disc.length && k !== left) {
+    const pick = false;
     const t = okTileEl(s.disc[s.disc.length - 1], v.okey, pick ? 'pick' : '');
     if (pick) { t.title = 'Bu taşı al (açmak veya işlemek için)'; t.addEventListener('click', () => okDo({ k: 'draw', from: 'discard' })); }
-    dc.append(okEl('small', null, k === left ? 'attığı · soldan al' : 'attığı'), t);
+    dc.append(okEl('small', null, 'attığı'), t);
   }
   d.append(dc); return d;
 }
@@ -2484,6 +2500,17 @@ function renderOkGame() {
   if (canDraw) deck.addEventListener('click', () => okDo({ k: 'draw', from: 'deck' }));
   center.append(mkInd('Gösterge', okTileEl(v.ind, v.okey)), mkInd('Okey', okeyEl), mkInd('Ortadan çek', deck));
   board.append(center);
+  // sol: önceki oyuncunun attığı taş (buradan alınır); sağ: bizim attığımız taşlar (istakadan buraya sürükle-bırak = at)
+  const li = okEl('div', 'ok-din' + (canDraw ? ' pick' : '')), lp = v.seats[left];
+  li.append(okEl('small', null, lp && left !== v.you ? lp.name + ' attı' : 'Gelen taş'));
+  if (lp && left !== v.you && lp.disc.length) { const lt = okTileEl(lp.disc[lp.disc.length - 1], v.okey, canDraw ? 'pick' : ''); li.append(lt); if (canDraw) { li.title = 'Bu taşı al (açmak veya işlemek için)'; li.addEventListener('click', () => okDo({ k: 'draw', from: 'discard' })); } }
+  else li.append(okEl('em', null, '—'));
+  board.append(li);
+  const ro = okEl('div', 'ok-dout' + (canAct ? ' go' : ' off'));
+  ro.append(okEl('small', null, canAct ? 'Taşı buraya bırak = at' : 'Attığın taşlar'));
+  if (me.disc.length) ro.append(okTileEl(me.disc[me.disc.length - 1], v.okey)); else ro.append(okEl('em', null, '—'));
+  board.append(ro);
+  if (v.ev && v.seats[v.ev.who]) { const eb = okEl('div', 'ok-ev'); eb.append(okTileEl(v.ev.id, v.okey, 'sm'), okEl('span', null, (v.ev.who === v.you ? 'Sen' : v.seats[v.ev.who].name) + ' işlek taş attı · +' + v.ev.pen + ' ceza')); board.append(eb); }
   // üst şerit
   const top = okEl('div', 'ok-topbar');
   top.append(okEl('div', 'ok-mode', okModeText(OK.cur ? OK.cur.opts : v.opts) + ('  ·  Tur ' + (OK.ser ? OK.ser.round : 1) + '/' + ((OK.cur && OK.cur.opts && OK.cur.opts.rounds) || 1))));
@@ -2524,7 +2551,7 @@ function renderOkGame() {
   const mk = (box, txt, fn, cls, dis) => { const b = okEl('button', 'ok-sbtn ' + (cls || ''), txt); b.type = 'button'; b.disabled = !!dis; b.addEventListener('click', fn); box.append(b); };
   const sl = okEl('div', 'ok-side l'); mk(sl, 'Seri diz', () => okSortRack('color')); mk(sl, 'Çift diz', () => okSortRack('num'));
   if (hasPending && canAct && !v.turnOpen) mk(sl, 'Geri bırak', () => okDo({ k: 'undo' }), 'out');
-  const sr = okEl('div', 'ok-side r'); mk(sr, 'El aç', okOpenHand, 'go', !canAct || me.opened); mk(sr, 'At', okDiscardSel, 'at', !canAct);
+  const sr = okEl('div', 'ok-side r'); mk(sr, me.opened ? 'Per indir' : 'El aç', okOpenHand, 'go', !canAct); mk(sr, 'At', okDiscardSel, 'at', !canAct);
   // Yardımlı mod: masada grup varken elindeki işlenebilir taşlar işaretlenir
   const hint = new Set();
   if (v.opts && v.opts.help && v.status === 'play') {
