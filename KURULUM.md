@@ -14,8 +14,3 @@
 
 İki değer de boş kalırsa site eski gibi hesapsız, sadece adla çalışır.
 
-## Okey 101 masası (v3.4)
-- Güncel `supabase-kurulum.sql` dosyasını SQL Editor'de **yeniden çalıştır** (bakiye ve masa tabloları eklenir; herkese 1000 başlangıç bakiyesi verilir).
-- Bakiyeleri Kurucu düzenler (Okey penceresi → Bakiyeler). İstersen Roller ekranından başka role "Okey bakiyelerini düzenle" yetkisi verebilirsin.
-- Bahis oyun parasıdır, gerçek para değildir. Oyunu masayı kuran kişinin tarayıcısı yönetir; bahisler Supabase'te emanete alınır, havuzu kazanana kurucunun tarayıcısı yollar.
-- Kurucu sayfayı kapatıp giderse masada takılan bahisler için Okey penceresinde Kurucu "iptal et, iade" düğmesini kullanır.
