@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101216">
+<meta name="theme-color" content="#0a0b14">
 <title>Rextor</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -17,25 +17,27 @@ try { var t = (JSON.parse(localStorage.getItem('yanki:prefs') || '{}')).theme; i
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: ses kanalları (sol) | sohbet (orta; üstte ses çubuğu ve ekran paylaşımı) | çevrimiçi kişiler (sağ). Mobilde yanlar çekmece olur. */
+/* Neon oyuncu teması: koyu zemin, camgöbeği + macenta vurgu */
 :root{
-  --bg:#1e2329; --rail:#171a21; --panel:#252a32; --raised:#2e343d; --hover:#383f4a; --line:#2b3139;
-  --fg:#dfe3e7; --msg-fg:#c7ccd2; --muted:#8b929a; --faint:#5f6670;
-  --accent:#1a9fff; --accent-ink:#ffffff; --speak:#90ba3c; --online:#57cbde; --danger:#e2464f; --live:#e24d5f;
-  --warn:#f5c26b; --err-fg:#ffb3b6; --chip:rgba(0,0,0,.45); --name-l:72%; --glow:rgba(26,159,255,.12);
-  --head-a:#2a2f38; --head-b:#20252c; --voice-bg:#1b2a1f; --msg-hover:rgba(255,255,255,.03); --drop:rgba(26,159,255,.12);
-  --display:"Figtree", "Segoe UI", system-ui, sans-serif;
+  --bg:#0a0b14; --rail:#07080f; --panel:#10121f; --raised:#181b2e; --hover:#232748; --line:#1f2442;
+  --fg:#e9ebff; --msg-fg:#cdd1f5; --muted:#8087b8; --faint:#4f5584;
+  --accent:#00e5ff; --accent-ink:#031219; --speak:#39ff88; --online:#b56bff; --danger:#ff3d71; --live:#ff2e6e;
+  --warn:#ffcf5c; --err-fg:#ffb0c4; --chip:rgba(0,0,0,.55); --name-l:72%; --glow:rgba(0,229,255,.16);
+  --head-a:#15183a; --head-b:#0d0f22; --voice-bg:#0c1731; --msg-hover:rgba(120,140,255,.05); --drop:rgba(0,229,255,.12);
+  --neon:#00e5ff; --neon2:#ff2fd6;
+  --display:"Chakra Petch", "Figtree", "Segoe UI", system-ui, sans-serif;
   --body:"Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --r:8px;
+  --r:10px;
   color-scheme:dark;
 }
 @media (prefers-color-scheme: light){
   :root:not([data-theme="dark"]){
     --bg:#eef1f4; --rail:#e3e7ec; --panel:#ffffff; --raised:#dde3ea; --hover:#d0d8e1; --line:#cfd6de;
     --fg:#1a1f25; --msg-fg:#2c333b; --muted:#56606b; --faint:#8b949e;
-    --accent:#0a7ed6; --accent-ink:#ffffff; --speak:#4f7d0e; --online:#13809c; --danger:#cf3640; --live:#d63850;
+    --accent:#0090d6; --accent-ink:#ffffff; --neon:#0090d6; --neon2:#c4179f; --speak:#0a8f4a; --online:#13809c; --danger:#cf3640; --live:#d63850;
     --warn:#a86b12; --err-fg:#a3262d; --chip:rgba(255,255,255,.88); --name-l:34%; --glow:rgba(10,126,214,.10);
     --head-a:#f7f9fb; --head-b:#eaeef2; --voice-bg:#e5f0d8; --msg-hover:rgba(0,0,0,.03); --drop:rgba(10,126,214,.10);
     color-scheme:light;
@@ -44,7 +46,7 @@ try { var t = (JSON.parse(localStorage.getItem('yanki:prefs') || '{}')).theme; i
 :root[data-theme="light"]{
   --bg:#eef1f4; --rail:#e3e7ec; --panel:#ffffff; --raised:#dde3ea; --hover:#d0d8e1; --line:#cfd6de;
   --fg:#1a1f25; --msg-fg:#2c333b; --muted:#56606b; --faint:#8b949e;
-  --accent:#0a7ed6; --accent-ink:#ffffff; --speak:#4f7d0e; --online:#13809c; --danger:#cf3640; --live:#d63850;
+  --accent:#0090d6; --accent-ink:#ffffff; --neon:#0090d6; --neon2:#c4179f; --speak:#0a8f4a; --online:#13809c; --danger:#cf3640; --live:#d63850;
   --warn:#a86b12; --err-fg:#a3262d; --chip:rgba(255,255,255,.88); --name-l:34%; --glow:rgba(10,126,214,.10);
   --head-a:#f7f9fb; --head-b:#eaeef2; --voice-bg:#e5f0d8; --msg-hover:rgba(0,0,0,.03); --drop:rgba(10,126,214,.10);
   color-scheme:light;
@@ -364,6 +366,43 @@ details.turn[open]{display:grid;gap:12px}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 
+
+/* ===== Neon katmanı (v3.11) ===== */
+body{background:radial-gradient(900px 500px at 8% -10%,color-mix(in srgb,var(--neon2) 14%,transparent),transparent 60%),radial-gradient(900px 600px at 100% 110%,color-mix(in srgb,var(--neon) 12%,transparent),transparent 60%),var(--bg)}
+h1,h2,h3,.ct-title b,.room-name,.section-label,.btn,.vb-info b{font-family:var(--display)}
+.section-label{letter-spacing:.14em;color:var(--neon)}
+.lobby-card{padding:30px 26px;border-radius:18px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--neon2) 18%,transparent),0 0 38px color-mix(in srgb,var(--neon) 18%,transparent),0 30px 60px -20px rgba(0,0,0,.6)}
+.lobby h1{background:linear-gradient(92deg,var(--neon),var(--neon2));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.01em}
+.brand .mark,.room-mark{background:linear-gradient(135deg,var(--neon),var(--neon2));color:#fff;box-shadow:0 0 16px color-mix(in srgb,var(--neon) 55%,transparent)}
+.btn{transition:box-shadow .15s,transform .1s,background .15s}
+.btn.primary,.vbtn.on{background:linear-gradient(100deg,var(--neon),color-mix(in srgb,var(--neon) 55%,var(--neon2)));color:var(--accent-ink);font-weight:700;box-shadow:0 0 18px color-mix(in srgb,var(--neon) 45%,transparent)}
+.btn.primary:hover,.vbtn.on:hover{box-shadow:0 0 28px color-mix(in srgb,var(--neon) 70%,transparent);filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.input{background:color-mix(in srgb,var(--bg) 70%,#000);border-color:color-mix(in srgb,var(--neon) 22%,var(--line))}
+.input:focus{outline:none;border-color:var(--neon);box-shadow:0 0 0 3px color-mix(in srgb,var(--neon) 22%,transparent),0 0 16px color-mix(in srgb,var(--neon) 30%,transparent)}
+.sidebar{border-right:1px solid color-mix(in srgb,var(--neon) 22%,var(--line));box-shadow:1px 0 18px -6px color-mix(in srgb,var(--neon) 35%,transparent)}
+.people{border-left:1px solid color-mix(in srgb,var(--neon2) 22%,var(--line))}
+.chan{border-radius:8px;transition:background .15s,box-shadow .15s}
+.chan:hover{background:color-mix(in srgb,var(--neon) 8%,var(--raised))}
+.chan.active{background:linear-gradient(90deg,color-mix(in srgb,var(--speak) 16%,var(--raised)),var(--raised));color:var(--speak);box-shadow:inset 3px 0 0 var(--speak),0 0 18px -6px var(--speak);text-shadow:0 0 10px color-mix(in srgb,var(--speak) 55%,transparent)}
+.avatar{border-radius:9px;background:linear-gradient(145deg,hsl(var(--h) 62% 52%),hsl(calc(var(--h) + 40) 60% 34%));box-shadow:0 0 0 1px rgba(255,255,255,.08) inset}
+.speaking .avatar,.chan-members li.speaking .avatar{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--speak),0 0 16px var(--speak);animation:rxpulse 1.1s ease-in-out infinite alternate}
+.vb-chip.speaking{box-shadow:0 0 0 1.5px var(--speak),0 0 14px color-mix(in srgb,var(--speak) 55%,transparent)}
+.chan-members li.speaking .cm-name{color:var(--speak);text-shadow:0 0 8px color-mix(in srgb,var(--speak) 55%,transparent)}
+@keyframes rxpulse{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+@media (prefers-reduced-motion:reduce){.speaking .avatar,.chan-members li.speaking .avatar{animation:none}}
+.voicebar{background:linear-gradient(90deg,var(--voice-bg),color-mix(in srgb,var(--neon2) 10%,var(--voice-bg)));border-bottom:1px solid color-mix(in srgb,var(--neon) 40%,var(--line));box-shadow:0 6px 22px -14px var(--neon)}
+.vbtn{border-radius:12px}
+.vbtn.off{box-shadow:0 0 14px color-mix(in srgb,var(--danger) 45%,transparent)}
+.vbtn.leave{box-shadow:0 0 14px color-mix(in srgb,var(--danger) 55%,transparent)}
+.chat-top,.me-panel,.side-head{background:linear-gradient(180deg,var(--head-a),var(--head-b))}
+.me-panel{border-top:1px solid color-mix(in srgb,var(--neon) 30%,var(--line))}
+.msg-name.on,.grp .msg-name{text-shadow:0 0 10px color-mix(in srgb,currentColor 40%,transparent)}
+.live{box-shadow:0 0 12px color-mix(in srgb,var(--live) 70%,transparent)}
+.status.ok::before{box-shadow:0 0 8px currentColor}
+.meter i{background:linear-gradient(90deg,var(--speak),var(--neon),var(--neon2))}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--neon) 28%,var(--raised));border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+dialog{border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shadow:0 0 40px color-mix(in srgb,var(--neon) 18%,transparent),0 30px 70px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -421,7 +460,6 @@ details.turn[open]{display:grid;gap:12px}
     <div class="side-scroll">
       <div class="section-label sec-row"><span>Ses kanalları</span><button type="button" class="icon-btn mini" id="chEdit" hidden aria-label="Kanalları düzenle" title="Kanalları düzenle"></button></div>
       <ul class="chan-list" id="channelList"></ul>
-      <div class="section-label" style="padding-top:14px">Oyunlar</div>
     </div>
     <div class="me-panel">
       <div class="avatar md" id="meAvatar"></div>
@@ -558,6 +596,11 @@ details.turn[open]{display:grid;gap:12px}
         <div class="slider-row"><input type="range" id="gateRange" min="0" max="100" step="1"><output id="gateOut" for="gateRange"></output></div>
         <p class="sub">Çizginin altındaki sesler gönderilmez. Klavye ve fan sesi geçiyorsa eşiği artır; sesin kesiliyorsa azalt.</p>
       </div>
+      <div class="field" id="nsAmtField">
+        <label for="nsAmtRange">Arka plan bastırma gücü</label>
+        <div class="slider-row"><input type="range" id="nsAmtRange" min="0" max="100" step="1"><output id="nsAmtOut" for="nsAmtRange"></output></div>
+        <p class="sub">Konuşurken de duyulan sürekli sesleri (fan, klima, uğultu, tıslama) azaltır. Sesin kısık ya da metalik geliyorsa düşür; arka plan hâlâ geliyorsa artır.</p>
+      </div>
     </div>
 
     <div class="dlg-section">
@@ -692,10 +735,11 @@ const store = {
 };
 
 /* ---------- Tercihler ---------- */
-const PREFS = Object.assign({ theme: 'system', gain: 100, ns: 'strong', gate: 50, out: 100, sfx: true, sfxVol: 70 }, store.get('prefs', {}));
+const PREFS = Object.assign({ theme: 'dark', gain: 100, ns: 'strong', gate: 50, nsAmt: 60, out: 100, sfx: true, sfxVol: 70 }, store.get('prefs', {}));
 // Varsayılan ses ayarları değişti (Güçlü gürültü azaltma, %70 mikrofon). Daha önce giren herkese bir kez uygulanır;
 // sonrasında herkes Ayarlar'dan kendine göre değiştirebilir.
 if ((PREFS.v || 0) < 3) { PREFS.ns = 'strong'; PREFS.gain = 100; PREFS.out = 100; PREFS.gate = 50; PREFS.v = 3; store.set('prefs', PREFS); }   // ilk girişte herkes: mikrofon %100, hoparlör %100, gürültü eşiği %50
+if ((PREFS.v || 0) < 4) { PREFS.theme = 'dark'; PREFS.v = 4; store.set('prefs', PREFS); }   // neon tasarım koyu temada asıl haline kavuşur; istersen gündüz moduna geç
 function setPref(k, v) { PREFS[k] = v; store.set('prefs', PREFS); }
 
 /* ---------- Kişi başı ses ----------
@@ -722,7 +766,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.10.0';
+const VERSION = '3.12.0';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -1229,7 +1273,110 @@ function teardownRoom() {
 /* ---------- Mikrofon zinciri ----------
    ham mikrofon -> yüksek geçiren filtre -> seviye (gain) -> gürültü kapısı -> gönderilen ses
    Gönderilen iz hiç değişmez; cihaz veya gürültü modu değişince yalnızca kaynak yenilenir. */
-const A = { raw: null, src: null, hp: null, gain: null, gate: null, an: null, dest: null, buf: null, timer: null, openUntil: 0, gateState: 1, level: 0 };
+const A = { ns: null, raw: null, src: null, hp: null, gain: null, gate: null, an: null, dest: null, buf: null, timer: null, openUntil: 0, gateState: 1, level: 0 };
+const NS_SRC = String.raw`/* Rextor gürültü bastırıcı: STFT tabanlı spektral kapı (AudioWorklet). 512'lik pencere, %50 örtüşme, sqrt-Hann. */
+const RXN = 512, RXH = 256, RXB = RXN / 2 + 1;
+class RxNS {
+  constructor() {
+    this.win = new Float32Array(RXN); for (let i = 0; i < RXN; i++) this.win[i] = Math.sqrt(0.5 - 0.5 * Math.cos(2 * Math.PI * i / RXN));
+    this.cosT = new Float32Array(RXN / 2); this.sinT = new Float32Array(RXN / 2);
+    for (let i = 0; i < RXN / 2; i++) { this.cosT[i] = Math.cos(2 * Math.PI * i / RXN); this.sinT[i] = -Math.sin(2 * Math.PI * i / RXN); }
+    this.rev = new Uint16Array(RXN); for (let i = 0, b = Math.log2(RXN); i < RXN; i++) { let r = 0; for (let k = 0; k < b; k++) if (i & (1 << k)) r |= 1 << (b - 1 - k); this.rev[i] = r; }
+    this.inBuf = new Float32Array(RXN); this.outAcc = new Float32Array(RXN); this.fill = 0;
+    this.re = new Float32Array(RXN); this.im = new Float32Array(RXN);
+    this.noise = new Float32Array(RXB); this.ps = new Float32Array(RXB); this.gain = new Float32Array(RXB).fill(1); this.gs = new Float32Array(RXB).fill(1);
+    this.frames = 0; this.on = true; this.strength = 0.6;
+    this.queue = new Float32Array(RXN * 4); this.qr = 0; this.qw = 0;   // çıkış kuyruğu
+    this.pre = RXN - RXH;   // başlangıç gecikmesi kadar sıfır
+    for (let i = 0; i < this.pre; i++) this.queue[this.qw++] = 0;
+  }
+  fft(inv) {
+    const re = this.re, im = this.im, n = RXN, rev = this.rev;
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) for (let j = 0, k = 0; j < half; j++, k += step) {
+        const c = this.cosT[k], s = inv ? -this.sinT[k] : this.sinT[k];
+        const a = i + j, b = a + half, tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+  }
+  frame() {
+    const re = this.re, im = this.im, w = this.win, N = this.noise, G = this.gain, GS = this.gs;
+    for (let i = 0; i < RXN; i++) { re[i] = this.inBuf[i] * w[i]; im[i] = 0; }
+    this.fft(false);
+    const P = new Float32Array(RXB); let tot = 0, ntot = 0;
+    for (let k = 0; k < RXB; k++) { P[k] = re[k] * re[k] + im[k] * im[k] + 1e-12; tot += P[k]; ntot += N[k]; }
+    const st = this.strength;
+    const PS = this.ps;
+    for (let k = 0; k < RXB; k++) PS[k] = this.frames === 0 ? P[k] : PS[k] * 0.75 + P[k] * 0.25;   // gücü zamanda yumuşat (varyansı düşürür)
+    if (this.frames < 16) { for (let k = 0; k < RXB; k++) N[k] = this.frames === 0 ? PS[k] : N[k] * 0.85 + PS[k] * 0.15; }
+    else {
+      const speech = tot > ntot * 4;   // konuşma varken gürültü tahmini neredeyse donar
+      const rise = speech ? 1.0003 : 1.003;
+      for (let k = 0; k < RXB; k++) { const p = PS[k]; N[k] = p < N[k] ? N[k] * 0.92 + p * 0.08 : Math.min(p, N[k] * rise); }
+    }
+    this.frames++;
+    const beta = 1.6 + st * 2.6, gmin = Math.pow(10, -(6 + st * 24) / 20);
+    for (let k = 0; k < RXB; k++) { const snr = 1 - beta * N[k] / P[k]; G[k] = Math.sqrt(Math.max(gmin * gmin, snr)); }
+    // frekans düzeltme + zaman düzeltme (hızlı açılma, yavaş kapanma)
+    for (let k = 0; k < RXB; k++) {
+      const a = G[k > 0 ? k - 1 : 0], b = G[k], c = G[k < RXB - 1 ? k + 1 : k], g = 0.25 * a + 0.5 * b + 0.25 * c;
+      GS[k] = g > GS[k] ? g : GS[k] * 0.8 + g * 0.2;
+    }
+    for (let k = 0; k < RXB; k++) { re[k] *= GS[k]; im[k] *= GS[k]; if (k > 0 && k < RXN / 2) { re[RXN - k] = re[k]; im[RXN - k] = -im[k]; } }
+    this.fft(true);
+    const out = this.outAcc;
+    for (let i = 0; i < RXN; i++) out[i] += re[i] / RXN * w[i];
+  }
+  /* x: giriş bloğu, y: çıkış bloğu (aynı uzunluk) */
+  push(x, y) {
+    const n = x.length;
+    for (let i = 0; i < n; i++) {
+      this.inBuf[this.fill + RXN - RXH] = x[i]; this.fill++;
+      if (this.fill === RXH) {
+        this.frame();
+        for (let j = 0; j < RXH; j++) { this.queue[this.qw % this.queue.length] = this.outAcc[j]; this.qw++; }
+        this.outAcc.copyWithin(0, RXH); this.outAcc.fill(0, RXN - RXH);
+        this.inBuf.copyWithin(0, RXH); this.fill = 0;
+      }
+    }
+    for (let i = 0; i < n; i++) { y[i] = this.qr < this.qw ? this.queue[this.qr % this.queue.length] : 0; this.qr++; }
+  }
+}
+if (typeof registerProcessor === 'function') {
+  registerProcessor('rx-ns', class extends AudioWorkletProcessor {
+    constructor() { super(); this.d = new RxNS(); this.bypass = false; this.port.onmessage = (e) => { const m = e.data || {}; if ('on' in m) this.bypass = !m.on; if ('strength' in m) this.d.strength = Math.max(0, Math.min(1, +m.strength || 0)); }; }
+    process(inputs, outputs) {
+      const i = inputs[0] && inputs[0][0], o = outputs[0];
+      if (!o || !o.length) return true;
+      if (!i) { o.forEach((c) => c.fill(0)); return true; }
+      if (this.bypass) { this.d.push(i, o[0]); o[0].set(i); }   // kuyruğu güncel tut, ama geçir
+      else this.d.push(i, o[0]);
+      for (let c = 1; c < o.length; c++) o[c].set(o[0]);
+      return true;
+    }
+  });
+}
+`;
+let nsLoading = false;
+async function loadNs() {   // spektral gürültü bastırıcıyı AudioWorklet olarak yükle; olmazsa eski yol (filtre + kapı) çalışır
+  const ctx = S.audioCtx;
+  if (!ctx || !ctx.audioWorklet || typeof AudioWorkletNode === 'undefined' || S.nsReady || nsLoading) return;
+  nsLoading = true;
+  try {
+    const url = URL.createObjectURL(new Blob([NS_SRC], { type: 'text/javascript' }));
+    await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    S.nsReady = true;
+    if (A.hp && A.gain && !A.ns) { A.ns = new AudioWorkletNode(ctx, 'rx-ns', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] }); wireNs(); applyAudioPrefs(); }
+  } catch (e) { S.nsReady = false; } finally { nsLoading = false; }
+}
+function wireNs() {
+  if (!A.hp || !A.gain) return;
+  try { A.hp.disconnect(); } catch (e) {}
+  if (A.ns) { try { A.ns.disconnect(); } catch (e) {} A.hp.connect(A.ns); A.ns.connect(A.gain); } else A.hp.connect(A.gain);
+}
 function micConstraints(deviceId, exact) {
   const nsOn = PREFS.ns !== 'off';
   const c = { echoCancellation: true, noiseSuppression: nsOn, autoGainControl: nsOn };
@@ -1252,7 +1399,8 @@ function buildPipeline(raw) {
     A.gain = ctx.createGain(); A.gate = ctx.createGain();
     A.an = ctx.createAnalyser(); A.an.fftSize = 1024; A.buf = new Float32Array(A.an.fftSize);
     A.dest = ctx.createMediaStreamDestination();
-    A.hp.connect(A.gain); A.gain.connect(A.an); A.gain.connect(A.gate); A.gate.connect(A.dest);
+    if (S.nsReady) { try { A.ns = new AudioWorkletNode(ctx, 'rx-ns', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] }); } catch (e) { A.ns = null; } }
+    wireNs(); A.gain.connect(A.an); A.gain.connect(A.gate); A.gate.connect(A.dest);
     A.timer = setInterval(gateTick, 25);
   }
   if (A.src) { try { A.src.disconnect(); } catch (e) {} }
@@ -1266,13 +1414,14 @@ function buildPipeline(raw) {
 function resetPipeline() {
   clearInterval(A.timer);
   if (A.raw) A.raw.getTracks().forEach((t) => t.stop());
-  Object.assign(A, { raw: null, src: null, hp: null, gain: null, gate: null, an: null, dest: null, buf: null, timer: null, openUntil: 0, gateState: 1, level: 0 });
+  Object.assign(A, { ns: null, raw: null, src: null, hp: null, gain: null, gate: null, an: null, dest: null, buf: null, timer: null, openUntil: 0, gateState: 1, level: 0 });
 }
 function applyAudioPrefs() {
   const ctx = S.audioCtx;
   if (ctx && A.gain) {
     A.gain.gain.setTargetAtTime(PREFS.gain / 100, ctx.currentTime, 0.02);
     A.hp.frequency.setValueAtTime(PREFS.ns === 'strong' ? 120 : 20, ctx.currentTime);
+    if (A.ns) A.ns.port.postMessage({ on: PREFS.ns === 'strong', strength: PREFS.nsAmt / 100 });
     if (PREFS.ns !== 'strong') { A.gateState = 1; A.gate.gain.setTargetAtTime(1, ctx.currentTime, 0.01); }
   }
   applyOutput();
@@ -1451,7 +1600,8 @@ function applyRemoteSettings(st) {
   try {
     if (st && st.prefs && typeof st.prefs === 'object') {
       Object.keys(PREFS).forEach((k) => { if (k !== 'v' && st.prefs[k] !== undefined) PREFS[k] = st.prefs[k]; });
-      if ((st.prefs.v || 0) < 3) { Object.assign(PREFS, { gain: 100, out: 100, gate: 50, v: 3 }); migrated = true; }   // eski hesap ayarları da bir kez yeni varsayılana çekilir
+      if ((st.prefs.v || 0) < 3) { Object.assign(PREFS, { gain: 100, out: 100, gate: 50, v: 3 }); migrated = true; }
+      if ((st.prefs.v || 0) < 4) { Object.assign(PREFS, { theme: 'dark', v: 4 }); migrated = true; }   // eski hesap ayarları da bir kez yeni varsayılana çekilir
       store.set('prefs', PREFS);
     }
     if (st && st.vols && typeof st.vols === 'object') { Object.keys(VOLS).forEach((k) => delete VOLS[k]); Object.assign(VOLS, st.vols); store.set('vols', VOLS); }
@@ -1751,6 +1901,7 @@ function enterRoom(ev) {
   if (typeof window.Peer === 'undefined') { lobbyError('Bağlantı kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   try { S.audioCtx = new AC(); S.audioCtx.resume().catch(() => {}); } catch (e) { S.audioCtx = null; }
+  loadNs();
   unlockSfx();
   S.name = name; S.muted = false; S.deaf = false; S.channel = null;
   store.set('name', name);
@@ -2528,7 +2679,7 @@ function applyTheme() {
   else r.removeAttribute('data-theme');
   const eff = effectiveTheme();
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', eff === 'light' ? '#f2f4f7' : '#101216');
+  if (meta) meta.setAttribute('content', eff === 'light' ? '#f2f4f7' : '#0a0b14');
   document.querySelectorAll('.theme-toggle').forEach((b) => {
     b.innerHTML = svg(eff === 'light' ? 'moon' : 'sun');
     const l = eff === 'light' ? 'Karanlık moda geç' : 'Gündüz moduna geç';
@@ -2545,13 +2696,15 @@ function setSeg(sel, v) {
 const NS_NOTES = {
   off: 'Ses olduğu gibi gönderilir. Müzik çalarken veya iyi bir mikrofonla en doğal sonucu verir.',
   standard: 'Tarayıcının gürültü bastırması, yankı engelleme ve otomatik seviye açık. Çoğu durum için önerilir.',
-  strong: 'Standarda ek olarak düşük uğultu (fan, klima) kesilir ve sen konuşmadığında mikrofon susturulur.',
+  strong: 'Standarda ek olarak fan, klima ve uğultu gibi sürekli arka plan sesi konuşurken de azaltılır; düşük frekanslar kesilir ve sen konuşmadığında mikrofon susturulur.',
 };
 function syncSettingsUI() {
   setSeg('#themeSeg', PREFS.theme);
   setSeg('#nsSeg', PREFS.ns);
   $('#nsNote').textContent = NS_NOTES[PREFS.ns] || '';
   $('#gateField').hidden = PREFS.ns !== 'strong';
+  $('#nsAmtField').hidden = PREFS.ns !== 'strong';
+  $('#nsAmtRange').value = PREFS.nsAmt; $('#nsAmtOut').textContent = String(PREFS.nsAmt);
   $('#gainRange').value = PREFS.gain; $('#gainOut').textContent = '%' + PREFS.gain;
   $('#gateRange').value = PREFS.gate; $('#gateOut').textContent = String(PREFS.gate);
   $('#outRange').value = PREFS.out; $('#outOut').textContent = '%' + PREFS.out;
@@ -2620,6 +2773,7 @@ function wireSettings() {
   document.querySelectorAll('#themeSeg [data-v]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.v)));
   document.querySelectorAll('#nsSeg [data-v]').forEach((b) => b.addEventListener('click', () => setNs(b.dataset.v)));
   $('#gainRange').addEventListener('input', (e) => { setPref('gain', +e.target.value); $('#gainOut').textContent = '%' + PREFS.gain; applyAudioPrefs(); });
+  $('#nsAmtRange').addEventListener('input', (e) => { setPref('nsAmt', +e.target.value); $('#nsAmtOut').textContent = String(PREFS.nsAmt); applyAudioPrefs(); });
   $('#gateRange').addEventListener('input', (e) => { setPref('gate', +e.target.value); $('#gateOut').textContent = String(PREFS.gate); });
   $('#outRange').addEventListener('input', (e) => { setPref('out', +e.target.value); $('#outOut').textContent = '%' + PREFS.out; applyOutput(); });
   $('#micSelect').addEventListener('change', onMicSelect);
