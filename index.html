@@ -403,6 +403,46 @@ h1,h2,h3,.ct-title b,.room-name,.section-label,.btn,.vb-info b{font-family:var(-
 .meter i{background:linear-gradient(90deg,var(--speak),var(--neon),var(--neon2))}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--neon) 28%,var(--raised));border-radius:8px}::-webkit-scrollbar-track{background:transparent}
 dialog{border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shadow:0 0 40px color-mix(in srgb,var(--neon) 18%,transparent),0 30px 70px rgba(0,0,0,.6)}
+
+/* Özel mesaj (DM) */
+.dm-btn{position:relative}
+.dm-badge{position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--neon2,#ff2fd6);color:#fff;font:700 10px/16px system-ui,sans-serif;text-align:center}
+.dm-panel{position:fixed;right:16px;bottom:16px;z-index:60;width:min(380px,calc(100vw - 32px));height:min(520px,calc(100vh - 32px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);overflow:hidden}
+.dm-panel[hidden]{display:none}
+.dm-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.dm-head b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-tabs{display:flex;gap:6px;padding:6px 8px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.dm-tab{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:var(--raised);color:var(--muted);font-size:13px;font-weight:600}
+.dm-tab.on{color:var(--text,#fff);box-shadow:inset 0 0 0 1px var(--accent)}
+.dm-tab i{font-style:normal;background:var(--neon2,#ff2fd6);color:#fff;border-radius:8px;padding:0 5px;font-size:10px;line-height:16px}
+.dm-tab.off::after{content:"çevrimdışı";font-size:10px;opacity:.7}
+.dm-log{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.dm-empty{margin:auto;color:var(--muted);text-align:center;font-size:13px;padding:0 20px}
+.dm-msg{max-width:82%;padding:7px 11px;border-radius:14px;background:var(--raised);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;align-self:flex-start}
+.dm-msg.me{align-self:flex-end;background:var(--accent);color:#04141a}
+.dm-msg time{display:block;font-size:10px;opacity:.6;margin-top:2px}
+.dm-msg.fail{opacity:.55}
+.dm-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.dm-form textarea{flex:1;resize:none;min-width:0;border-radius:10px;padding:9px 11px;background:var(--raised);color:inherit;border:1px solid var(--line);max-height:100px;font:inherit}
+.dm-form .send{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#04141a;flex:none}
+@media (max-width:760px){.dm-panel{right:0;left:0;bottom:0;top:0;width:auto;height:auto;border-radius:0}}
+
+/* ===== Yılbaşı teması (v3.14) ===== */
+body.xmas{--accent:#ff4d5e;--accent-ink:#1a0407;--neon:#ff4d5e;--neon2:#ffd45e;--speak:#3dff8f;--online:#7dd3a8;--live:#ff4d5e}
+:root:not([data-theme="light"]) body.xmas{--bg:#08140f;--panel:#0d1c15;--raised:#14281f}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]) body.xmas{--accent:#d42a3c;--neon:#d42a3c;--neon2:#b8860b;--accent-ink:#fff}}
+:root[data-theme="light"] body.xmas{--accent:#d42a3c;--neon:#d42a3c;--neon2:#b8860b;--accent-ink:#fff}
+.xmas-snow{position:fixed;inset:0;z-index:70;pointer-events:none;width:100%;height:100%}
+body:not(.xmas) .xmas-snow,body:not(.xmas) .xmas-lights,body:not(.xmas) .xmas-chip{display:none}
+.xmas-lights{position:fixed;top:0;left:0;right:0;height:14px;z-index:71;pointer-events:none;
+  background:radial-gradient(circle at 10px 6px,var(--l1) 0 3px,transparent 4px) 0 0/40px 14px repeat-x,
+             radial-gradient(circle at 30px 8px,var(--l2) 0 3px,transparent 4px) 0 0/40px 14px repeat-x;
+  --l1:#ff4d5e;--l2:#ffd45e;animation:xl 1.6s steps(1) infinite;filter:drop-shadow(0 0 4px currentColor)}
+@keyframes xl{0%,100%{--l1:#ff4d5e;--l2:#ffd45e;opacity:1}50%{--l1:#3dff8f;--l2:#ff4d5e;opacity:.85}}
+.xmas-chip{display:inline-flex;gap:6px;align-items:center;margin:10px 0 0;padding:5px 12px;border-radius:14px;background:rgba(255,77,94,.14);border:1px solid var(--accent);color:var(--neon2);font-size:13px;font-weight:700}
+.xmas-btn{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex:none;font-size:17px}
+.xmas-hat{position:absolute;pointer-events:none;font-size:14px;transform:rotate(-18deg)}
+@media (prefers-reduced-motion:reduce){.xmas-lights{animation:none}}
 </style>
 </head>
 <body>
@@ -413,6 +453,7 @@ dialog{border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shado
     <div class="brand"><span class="mark" id="brandMark"></span>Rextor</div>
     <div>
       <h1>Rextor'a hoş geldin.</h1>
+      <div class="xmas-chip" id="xmasChipLobby"></div>
       <p class="lede">Adını yaz ve gir. Herkes aynı odada buluşur; hesap yok, kurulum yok, telefondan da çalışır.</p>
     </div>
     <form id="joinForm" class="form" novalidate>
@@ -465,6 +506,7 @@ dialog{border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shado
       <div class="avatar md" id="meAvatar"></div>
       <div class="me-info"><div class="nm" id="meName"></div><div class="status" id="connStatus">Bağlanıyor…</div></div>
       <button type="button" class="icon-btn theme-toggle" aria-label="Temayı değiştir"></button>
+      <button type="button" class="xmas-btn" id="xmasBtn" title="Yılbaşı temasını aç/kapat" aria-label="Yılbaşı teması">🎄</button>
       <button type="button" class="icon-btn" id="settingsBtn" title="Ayarlar" aria-label="Ayarlar"></button>
     </div>
   </aside>
@@ -475,6 +517,7 @@ dialog{border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shado
       <button type="button" id="menuBtn" class="icon-btn only-mobile" aria-label="Ses kanalları"></button>
       <div class="ct-title"><b id="chatTitle">Rextor sohbet</b><span id="chatSub">Bağlanıyor…</span></div>
       <button type="button" class="join-top" id="joinTopBtn" hidden></button>
+      <button type="button" id="dmBtn" class="icon-btn dm-btn" aria-label="Özel mesajlar" title="Özel mesajlar"><span class="dm-badge" id="dmBadge" hidden></span></button>
       <button type="button" id="peopleBtn" class="icon-btn only-mobile" aria-label="Çevrimiçi kişiler"></button>
     </header>
     <section class="voicebar" id="voicebar" hidden aria-label="Ses kanalı">
@@ -538,11 +581,22 @@ dialog{border:1px solid color-mix(in srgb,var(--neon) 35%,var(--line));box-shado
     <button type="button" class="btn" id="vpMute"></button>
     <button type="button" class="btn" id="vpReset">%100 yap</button>
   </div>
+  <div class="vp-actions"><button type="button" class="btn" id="vpDm"></button></div>
   <div class="vp-mod" id="vpMod" hidden>
     <div class="vp-label">Yetkili işlemleri</div>
     <div class="vp-actions"><button type="button" class="btn" id="vpModMute">Herkes için sustur</button><button type="button" class="btn danger" id="vpModKick">Sesten at</button></div>
     <div class="vp-actions"><button type="button" class="btn" id="vpModRoles">Rolleri düzenle</button></div>
   </div>
+</div>
+<canvas id="xmasSnow" class="xmas-snow" aria-hidden="true"></canvas><div class="xmas-lights" aria-hidden="true"></div>
+<div id="dmPanel" class="dm-panel" hidden role="dialog" aria-label="Özel mesajlar">
+  <div class="dm-head"><b id="dmTitle">Özel mesajlar</b><button type="button" class="icon-btn" id="dmClose" aria-label="Kapat"></button></div>
+  <div class="dm-tabs" id="dmTabs"></div>
+  <div class="dm-log" id="dmLog"></div>
+  <form class="dm-form" id="dmForm">
+    <textarea id="dmInput" rows="1" maxlength="1000" placeholder="Özel mesaj yaz" aria-label="Özel mesaj"></textarea>
+    <button class="send" type="submit" id="dmSend" aria-label="Gönder"></button>
+  </form>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -720,6 +774,7 @@ const P = {
   wave: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>',
   volOff: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 5M22 9l-5 5"/>',
   vol: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>',
+  dm: '<path d="M4 5h16v11H9l-5 4z"/>',
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14.5a4.5 4.5 0 0 0 8 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
@@ -766,7 +821,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.12.0';
+const VERSION = '3.14.0';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -1063,6 +1118,8 @@ function onData(p, d) {
   } else if (d.t === 'chat' && p.hello) {
     const text = String(d.text || '').slice(0, 1000);
     if (text.trim() && addEntry({ id: String(d.id || rid()), kind: 'text', name: p.name, text, ts: clampTs(d.ts) })) chime('msg');
+  } else if (d.t === 'dm' && p.hello) {
+    dmReceive(p, d);
   } else if (d.t === 'img' && p.hello) {
     receiveImage(p, d);
   } else if (d.t === 'del' && p.hello) {
@@ -2205,6 +2262,80 @@ function refreshNameColors() {
 }
 function clampTs(ts) { const n = Date.now(); return (typeof ts === 'number' && Math.abs(ts - n) < 10 * 60 * 1000) ? ts : n; }
 
+/* ---------- Özel mesajlar (yalnızca kişiden kişiye, sunucuya uğramaz) ---------- */
+const DMS = new Map();   // volKey(ad) -> {name, msgs:[{id,me,text,ts,fail}], unread}
+let dmOpen = null;       // açık konuşma anahtarı
+function dmConv(name) {
+  const k = volKey(name);
+  if (!DMS.has(k)) DMS.set(k, { key: k, name, msgs: [], unread: 0 });
+  return DMS.get(k);
+}
+function dmPeersOf(name) { const k = volKey(name); return openPeers().filter((p) => p.hello && volKey(p.name) === k); }
+function dmTotalUnread() { let n = 0; DMS.forEach((c) => { n += c.unread; }); return n; }
+function dmUpdateBadge() {
+  const n = dmTotalUnread(), b = $('#dmBadge');
+  b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
+}
+function dmReceive(p, d) {
+  const text = String(d.text || '').slice(0, 1000);
+  if (!text.trim()) return;
+  const c = dmConv(p.name), id = String(d.id || rid());
+  if (c.msgs.some((m) => m.id === id)) return;
+  c.msgs.push({ id, me: false, text, ts: clampTs(d.ts) });
+  if (c.msgs.length > 300) c.msgs.shift();
+  const viewing = dmOpen === c.key && !$('#dmPanel').hidden && !document.hidden;
+  if (!viewing) { c.unread++; toast(p.name + ' sana özel mesaj gönderdi'); }
+  chime('msg');
+  dmUpdateBadge();
+  if (!$('#dmPanel').hidden) renderDm();
+}
+function dmSend(name, text) {
+  text = text.replace(/\s+$/, '').slice(0, 1000);
+  if (!text.trim()) return false;
+  const c = dmConv(name), targets = dmPeersOf(name);
+  const msg = { t: 'dm', id: rid(), ts: Date.now(), text };
+  const fail = !targets.length;
+  targets.forEach((p) => send(p, msg));
+  c.msgs.push({ id: msg.id, me: true, text, ts: msg.ts, fail });
+  if (fail) toast(name + ' şu an çevrimdışı, mesaj iletilmedi');
+  return true;
+}
+function openDm(name) {
+  if (!name) { const all = [...DMS.values()]; const u = all.find((c) => c.unread) || all[all.length - 1]; name = u ? u.name : null; }
+  $('#dmPanel').hidden = false;
+  if (name) { const c = dmConv(name); dmOpen = c.key; c.unread = 0; }
+  dmUpdateBadge(); renderDm();
+  if (dmOpen) $('#dmInput').focus({ preventScroll: true });
+}
+function renderDm() {
+  const tabs = $('#dmTabs'), log = $('#dmLog');
+  tabs.replaceChildren();
+  DMS.forEach((c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dm-tab' + (c.key === dmOpen ? ' on' : '') + (dmPeersOf(c.name).length ? '' : ' off');
+    b.append(document.createTextNode(c.name));
+    if (c.unread) { const i = document.createElement('i'); i.textContent = c.unread; b.append(i); }
+    b.addEventListener('click', () => { dmOpen = c.key; c.unread = 0; dmUpdateBadge(); renderDm(); $('#dmInput').focus({ preventScroll: true }); });
+    tabs.append(b);
+  });
+  tabs.hidden = !DMS.size;
+  const c = dmOpen && DMS.get(dmOpen);
+  $('#dmTitle').textContent = c ? c.name : 'Özel mesajlar';
+  $('#dmForm').hidden = !c;
+  log.replaceChildren();
+  if (!c) {
+    const e = document.createElement('div'); e.className = 'dm-empty'; e.textContent = 'Henüz özel mesaj yok. Sağdaki listeden bir kişiye tıklayıp "Özel mesaj" de.'; log.append(e); return;
+  }
+  if (!c.msgs.length) { const e = document.createElement('div'); e.className = 'dm-empty'; e.textContent = c.name + ' ile özel konuşma. Sadece ikiniz görürsünüz; sayfayı yenileyince silinir.'; log.append(e); }
+  c.msgs.forEach((m) => {
+    const d = document.createElement('div'); d.className = 'dm-msg' + (m.me ? ' me' : '') + (m.fail ? ' fail' : '');
+    d.append(document.createTextNode(m.text));
+    const t = document.createElement('time'); t.textContent = fmtTime(m.ts) + (m.fail ? ' · iletilemedi' : ''); d.append(t);
+    log.append(d);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+function closeDm() { $('#dmPanel').hidden = true; }
+
 function sendChat(ev) {
   if (ev) ev.preventDefault();
   const inp = $('#chatInput'); const text = inp.value.replace(/\s+$/, '').slice(0, 1000);
@@ -2428,6 +2559,7 @@ function render() {
   renderChannels(all);
   renderPeople(all);
   renderStatus();
+  if (!$('#dmPanel').hidden) renderDm();
   updateControls();
   refreshNameColors();
   applySpeaking();
@@ -2817,6 +2949,14 @@ function init() {
     setTargetVol(volOf(p.name) === 0 ? (p._lastVol || 100) : 0);
   });
   $('#vpReset').addEventListener('click', () => setTargetVol(100));
+  $('#vpDm').innerHTML = svg('dm') + '<span>Özel mesaj gönder</span>';
+  $('#vpDm').addEventListener('click', () => { const p = S.peers.get(volTarget); if (!p) return; const n = p.name; closeVolPop(); openDm(n); });
+  $('#dmBtn').innerHTML = svg('dm') + $('#dmBtn').innerHTML;
+  $('#dmBtn').addEventListener('click', () => { if ($('#dmPanel').hidden) openDm(); else closeDm(); });
+  $('#dmClose').innerHTML = svg('close'); $('#dmClose').addEventListener('click', closeDm);
+  $('#dmSend').innerHTML = svg('send');
+  $('#dmForm').addEventListener('submit', (e) => { e.preventDefault(); const c = DMS.get(dmOpen); if (!c) return; if (dmSend(c.name, $('#dmInput').value)) { $('#dmInput').value = ''; renderDm(); } });
+  $('#dmInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#dmForm').requestSubmit(); } });
   document.addEventListener('pointerdown', (e) => {
     if (volTarget && !e.target.closest('#volPop') && !e.target.closest('.adjustable')) closeVolPop();
   });
@@ -2886,6 +3026,39 @@ function init() {
   window.addEventListener('resize', () => { if (S.joined) updateControls(); });
 }
 init();
+
+/* ---------- Yılbaşı teması ---------- */
+(() => {
+  let on; try { const v = localStorage.getItem('rextor:xmas'); on = v === null ? true : v === '1'; } catch (e) { on = true; }
+  const cv = document.getElementById('xmasSnow'), g = cv.getContext('2d');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flakes = [], W = 0, H = 0, raf = 0;
+  function size() { W = cv.width = innerWidth; H = cv.height = innerHeight; const n = Math.round(Math.min(140, W / 9)); while (flakes.length < n) flakes.push(mk(true)); flakes.length = n; }
+  function mk(any) { return { x: Math.random() * W, y: any ? Math.random() * H : -8, r: 1 + Math.random() * 2.6, v: 0.5 + Math.random() * 1.2, d: Math.random() * 6.28 }; }
+  function tick() {
+    g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.85)';
+    flakes.forEach((f) => { f.d += 0.015; f.y += f.v; f.x += Math.sin(f.d) * 0.5; if (f.y > H + 8) Object.assign(f, mk(false), { x: Math.random() * W });
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill(); });
+    raf = requestAnimationFrame(tick);
+  }
+  function daysLeft() {
+    const n = new Date(), y = n.getMonth() === 0 && n.getDate() <= 3 ? n.getFullYear() : n.getFullYear() + 1;
+    const t = new Date(y, 0, 1), d = Math.ceil((t - n) / 864e5);
+    if (n.getMonth() === 0 && n.getDate() <= 3) return '🎆 Mutlu yıllar ' + n.getFullYear() + '!';
+    if (n.getMonth() === 11 && n.getDate() === 31) return '🎆 Yeni yıla bugün girdik, mutlu yıllar!';
+    return '🎄 ' + y + '\'e ' + d + ' gün kaldı';
+  }
+  function apply() {
+    document.body.classList.toggle('xmas', on);
+    cancelAnimationFrame(raf);
+    if (on) { size(); if (reduce) { g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.8)'; flakes.forEach((f) => { g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.283); g.fill(); }); } else tick(); }
+    const t = daysLeft(), c = document.getElementById('xmasChipLobby'); if (c) c.textContent = t;
+    document.title = on ? '🎄 Rextor' : 'Rextor';
+  }
+  addEventListener('resize', () => { if (on) size(); });
+  document.getElementById('xmasBtn').addEventListener('click', () => { on = !on; try { localStorage.setItem('rextor:xmas', on ? '1' : '0'); } catch (e) {} apply(); toast(on ? 'Yılbaşı teması açık 🎄' : 'Yılbaşı teması kapalı'); });
+  apply();
+})();
 })();
 </script>
 </body>
