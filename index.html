@@ -443,6 +443,9 @@ body:not(.xmas) .xmas-snow,body:not(.xmas) .xmas-lights,body:not(.xmas) .xmas-ch
 .xmas-btn{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex:none;font-size:17px}
 .xmas-hat{position:absolute;pointer-events:none;font-size:14px;transform:rotate(-18deg)}
 @media (prefers-reduced-motion:reduce){.xmas-lights{animation:none}}
+
+.whisper-bar{flex:none;padding:5px 12px;border-radius:14px;background:rgba(255,212,94,.15);border:1px solid var(--neon2);color:var(--neon2);font-size:12px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whisper-bar[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -523,6 +526,7 @@ body:not(.xmas) .xmas-snow,body:not(.xmas) .xmas-lights,body:not(.xmas) .xmas-ch
     <section class="voicebar" id="voicebar" hidden aria-label="Ses kanalı">
       <div class="vb-info"><b id="vbChan"></b><span id="vbSub">Ses bağlı</span></div>
       <div class="vb-people" id="vbPeople"></div>
+      <button type="button" class="whisper-bar" id="vbWhisper" hidden title="Fısıltıyı kapat, herkes duysun"><span id="vbWhisperTxt"></span> ✕</button>
       <div class="vb-ctl">
         <button type="button" class="vbtn" id="micBtn"></button>
         <button type="button" class="vbtn" id="deafBtn"></button>
@@ -582,6 +586,7 @@ body:not(.xmas) .xmas-snow,body:not(.xmas) .xmas-lights,body:not(.xmas) .xmas-ch
     <button type="button" class="btn" id="vpReset">%100 yap</button>
   </div>
   <div class="vp-actions"><button type="button" class="btn" id="vpDm"></button></div>
+  <div class="vp-actions"><button type="button" class="btn" id="vpWhisper" hidden></button></div>
   <div class="vp-mod" id="vpMod" hidden>
     <div class="vp-label">Yetkili işlemleri</div>
     <div class="vp-actions"><button type="button" class="btn" id="vpModMute">Herkes için sustur</button><button type="button" class="btn danger" id="vpModKick">Sesten at</button></div>
@@ -821,7 +826,7 @@ function setVolOf(name, v) {
 // Herkes tek odada (Rextor). Oda bağlantısı yazılı sohbet ve "kim nerede" bilgisini taşır;
 // ses ve ekran paylaşımı yalnızca aynı ses kanalındaki kişiler arasında kurulur.
 const ROOM = 'rextor';
-const VERSION = '3.14.0';
+const VERSION = '3.15.0';
 
 /* ---------- Üyelik (Supabase) ----------
    supabase.com'da ücretsiz proje aç, Project Settings > API sayfasından "Project URL" ve "anon / publishable" anahtarını
@@ -1183,6 +1188,7 @@ function setupAudioCall(call) {
   call.on('stream', (stream) => { if (p.audio === call) attachAudio(p, stream); });
   call.on('close', () => { if (p.audio === call) { p.audio = null; if (p.audioEl) { p.audioEl.srcObject = null; } } });
   call.on('error', () => {});
+  setTimeout(applyWhisper, 300); setTimeout(applyWhisper, 1500);
 }
 
 function attachAudio(p, stream) {
@@ -1286,7 +1292,7 @@ function startRoom() {
     let tick = 0;
     S.syncTimer = setInterval(() => { tick++; const alone = !openPeers().some((q) => q.hello); if (!S.beacon && (alone || tick % 4 === 0)) askBeacon(); }, 5000);   // kimseyi görmüyorsan 5 sn'de bir işaretçiye sor
     clearInterval(S.mediaTimer);
-    S.mediaTimer = setInterval(() => S.peers.forEach(syncMedia), 2500);
+    S.mediaTimer = setInterval(() => { S.peers.forEach(syncMedia); applyWhisper(); }, 2500);
     clearInterval(S.beatTimer);
     S.beatTimer = setInterval(() => {
       broadcast({ t: 'ping' });
@@ -1580,7 +1586,7 @@ function silentStream() {
 function lobbyError(msg) { const e = $('#lobbyErr'); e.textContent = msg; e.hidden = !msg; }
 
 /* ---------- Hesaplar ve roller (Supabase) ---------- */
-const PERM_LIST = [['administrator', 'Yönetici (her yetki)'], ['manage_roles', 'Rolleri ve üye rollerini yönet'], ['manage_messages', 'Başkalarının mesajlarını sil'], ['manage_channels', 'Ses kanallarını düzenle'], ['mute_members', 'Üyeleri sustur'], ['disconnect_members', 'Üyeleri sesten at']];
+const PERM_LIST = [['administrator', 'Yönetici (her yetki)'], ['manage_roles', 'Rolleri ve üye rollerini yönet'], ['manage_messages', 'Başkalarının mesajlarını sil'], ['manage_channels', 'Ses kanallarını düzenle'], ['mute_members', 'Üyeleri sustur'], ['disconnect_members', 'Üyeleri sesten at'], ['whisper', 'Fısıltı: mikrofonunu sadece seçtiği kişilere aç']];
 const ACC = { sb: null, me: null, profiles: [], roles: [], links: [], mode: 'login', busy: false };
 function trSlug(s) {
   return String(s || '').replace(/İ/g, 'i').replace(/ı/g, 'i').toLocaleLowerCase('tr').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
@@ -2025,7 +2031,7 @@ async function joinVoice(ch) {
 function leaveVoice(silent) {
   if (!S.channel) return;
   stopShare(true);
-  S.channel = null;
+  S.channel = null; WHISPER.clear();
   broadcast(myState());
   S.peers.forEach(syncMedia);
   if (S.local) S.local.getTracks().forEach((t) => t.stop());
@@ -2041,6 +2047,38 @@ async function requestWake() {
 }
 
 /* ---------- Kontroller ---------- */
+/* ---------- Fısıltı: mikrofonu sadece seçilen kişilere ver ---------- */
+const WHISPER = new Set();   // volKey(ad)
+function canWhisper() {
+  if (!ACCOUNTS) return true;
+  const me = myProf(); return !!me && (me.is_owner || hasPerm(me, 'whisper'));
+}
+function applyWhisper() {
+  if (!S.local) return;
+  const mic = S.local.getAudioTracks()[0]; if (!mic) return;
+  S.peers.forEach((p) => {
+    const pc = p.audio && p.audio.peerConnection; if (!pc || !pc.getSenders) return;
+    const snd = pc.getSenders().find((x) => (x.track && x.track.kind === 'audio') || x._rx);
+    if (!snd) return;
+    snd._rx = true;
+    const want = !WHISPER.size || (canWhisper() && WHISPER.has(volKey(p.name))) ? mic : null;
+    if (snd.track !== want) { try { snd.replaceTrack(want); } catch (e) {} }
+  });
+  renderWhisperBar();
+}
+function toggleWhisper(name) {
+  if (!canWhisper()) { toast('Fısıltı yetkin yok.'); return; }
+  const k = volKey(name);
+  if (WHISPER.has(k)) WHISPER.delete(k); else WHISPER.add(k);
+  applyWhisper(); syncVolPop();
+}
+function renderWhisperBar() {
+  const el = $('#vbWhisper'); if (!el) return;
+  el.hidden = !(S.channel && WHISPER.size);
+  if (el.hidden) return;
+  const names = [...WHISPER].map((k) => { for (const p of S.peers.values()) if (p.hello && volKey(p.name) === k) return p.name; return k; });
+  $('#vbWhisperTxt').textContent = 'Fısıltı: sadece ' + names.join(', ') + ' duyuyor';
+}
 function applyMic() {
   if (!S.local) return;
   S.local.getAudioTracks().forEach((t) => { t.enabled = !(S.muted || S.deaf || S.noMic); });
@@ -2649,6 +2687,10 @@ function syncVolPop() {
   const mb = $('#vpMute');
   mb.innerHTML = svg(v === 0 ? 'vol' : 'volOff') + '<span>' + (v === 0 ? 'Sesini aç' : 'Sustur') + '</span>';
   mb.classList.toggle('danger', v !== 0);
+  const wb = $('#vpWhisper'), wOn = WHISPER.has(volKey(p.name));
+  wb.hidden = !(S.channel && canWhisper());
+  wb.innerHTML = svg('speaker') + '<span>' + (wOn ? 'Fısıltıdan çıkar' : 'Mikrofonu sadece bu kişi duysun') + '</span>';
+  wb.classList.toggle('primary', wOn);
   syncModUi(p);
 }
 function closeVolPop() { $('#volPop').hidden = true; volTarget = null; }
@@ -2949,6 +2991,8 @@ function init() {
     setTargetVol(volOf(p.name) === 0 ? (p._lastVol || 100) : 0);
   });
   $('#vpReset').addEventListener('click', () => setTargetVol(100));
+  $('#vpWhisper').addEventListener('click', () => { const p = S.peers.get(volTarget); if (p) toggleWhisper(p.name); });
+  $('#vbWhisper').addEventListener('click', () => { WHISPER.clear(); applyWhisper(); toast('Fısıltı kapandı, herkes duyuyor'); });
   $('#vpDm').innerHTML = svg('dm') + '<span>Özel mesaj gönder</span>';
   $('#vpDm').addEventListener('click', () => { const p = S.peers.get(volTarget); if (!p) return; const n = p.name; closeVolPop(); openDm(n); });
   $('#dmBtn').innerHTML = svg('dm') + $('#dmBtn').innerHTML;

@@ -181,7 +181,7 @@ end $$;
 create or replace function public.rx_save_role(p_id uuid, p_name text, p_color text, p_perms text[]) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); r public.roles; nid uuid;
-        allowed text[] := array['administrator','manage_roles','manage_messages','manage_channels','mute_members','disconnect_members'];
+        allowed text[] := array['administrator','manage_roles','manage_messages','manage_channels','mute_members','disconnect_members','whisper'];
 begin
   if me is null or not public.rx_has(me, 'manage_roles') then raise exception 'Rol yönetme yetkin yok'; end if;
   p_name := btrim(coalesce(p_name, ''));
